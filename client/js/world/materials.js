@@ -115,6 +115,7 @@ export function facadeMaterial() {
         if(stone){ vec2 sz=T==2.?vec2(.9,.45):vec2(.5,.27); vec2 b=vec2(q.x/sz.x+mod(floor(q.y/sz.y),2.)*.5,q.y/sz.y); vec2 f=fract(b); vec2 fb=floor(b); float jn=smoothstep(0.,.02,f.x)*smoothstep(0.,.035,f.y); vec3 sc=mod(S,3.)<1.?vec3(.86,.79,.67):mod(S,3.)<2.?vec3(.87,.84,.78):vec3(.82,.75,.65); col=sc*(.93+.12*mix(.5,hs(fb),near)+.06*(n2-.5)*near)*(.95+.08*n4); col=mix(col,col*vec3(1.05,.93,.8),step(.86,hs(fb+9.))*near*.5); col*=mix(1.,mix(.70,1.,jn),near); fN.xy=(vec2(hs(fb+3.),hs(fb+5.))-.5)*.10*near; }
         else { fN.xy=(vec2(vn(q*17.),vn(q*17.+31.))-.5)*.16*near; }
         // weathering: splash zone, rain streaks from the parapet, soot under slabs
+        if(T==2.&&vWP.z<-1200.) col=mix(col,mod(S,4.)<3.?vec3(.86,.86,.84):vec3(.56,.57,.58),.72); // Carmei Gat: white and grey towers
         col*=1.-.20*smoothstep(1.1,0.,q.y)*(.4+n1); float streak=smoothstep(.52,.9,vn(vec2(q.x*2.6+sd*30.,q.y*.09))); col*=1.-.10*streak*smoothstep(Hh-6.,Hh,q.y)*(T==2.?.3:1.)*(.4+fract(sd*9.7)); col*=1.-.035*smoothstep(.45,.9,vn(vec2(q.x*4.,q.y*.2+sd*9.)));
         float win=0.,frame=0.,rev=0.,glz=1.,shopT=0.,dep=.16; vec2 cell=vec2(0),lp=vec2(0),hw=vec2(1),R=vec2(1.6,1.35);
         if(T<=2.||T==5.||T==7.){

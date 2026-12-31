@@ -9,7 +9,7 @@ Open-world multiplayer game on the real map of Kiryat Gat. three.js client with 
 Friends on the same network open `http://<your-ip>:8080`. For the internet, host it on any Node server behind HTTPS (HTTPS is also what lets browsers use the microphone for voice chat; players behind strict NATs may also need a TURN server, set in `client/js/net.js`). Saves and race scores are stored in `server/data/`.
 
 ## Layout
-- `client/js/world/` map data, ground, buildings, props, sky and weather; `venues.js` is the engine for places you can enter (floors, stairs, lifts, shops) and `places.js` builds them: Lev HaIr mall, BIG Carmei Gat with its car park, Reisdor, the old BIG, Beit Gavriel, I-Solomon, petrol stations, the Sportek, padel courts and playgrounds
+- `client/js/world/` map data, ground, buildings, props, sky and weather; `venues.js` is the engine for places you can enter (floors, stairs, lifts, shops) and `places.js` builds them: Lev HaIr mall, BIG Carmei Gat with its car park, Reisdor, the old BIG, Beit Gavriel, I-Solomon, petrol stations, the Sportek, padel courts and playgrounds; `landmarks.js` holds civic buildings modelled after photos
 - `client/js/` cars, vehicle (physics), traffic, peds, people, player, law, missions, content (all story text), net, remote, ui, map, audio
 - `server/server.js` static host, rooms, sync, saves, scores
 - `tools/` map compiler (`build_world.py`, then `build_campus.py` and `build_parks.py`: Overture Maps -> `client/data`), texture and character conversion, `tools/dev` browser tests
@@ -23,6 +23,8 @@ The city is shared: each player simulates the traffic, police, pedestrians and l
 
 ## Data accuracy
 Streets, building outlines, stops, places and names come from open map data. Only about 39 buildings have a recorded floor count; other heights, and all facades, colours, shop interiors, school fences and gates, trees and street furniture along roads, are estimated. The layouts inside the malls, which shop is on which floor, the positions of the Sportek equipment and padel courts, and many playgrounds are estimated too. Shops whose real name is not known carry a general name such as "shoes".
+
+The city library, Yad Labanim, the Tnufa centre, the culture hall, Beit Pollak, founders' square, the entrance ring and the welcome sculpture were modelled by hand after photos on Wikimedia Commons (many from the PikiWiki Israel project, CC BY 2.5, for example those by Shlomo Roded); no photo is included in the game. The exact spots of the ring and the welcome sculpture are estimated.
 
 ## Licences
 The game code is MIT licensed, see `LICENSE`. That does not cover the third-party data and assets below, which keep their own licences.

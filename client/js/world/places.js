@@ -1,6 +1,6 @@
 // The well-known places of the city: Lev HaIr mall, BIG Carmei Gat, Reisdor, old BIG, Beit Gavriel, I-Solomon, the filling stations, the Sportek and padel.
 // Footprints and most shop names come from map data and public listings; inner layouts, floor heights and court positions are estimates.
-import { geo, height, inside, buildingAt, surface, nearestRoad, rng } from './geo.js'; import { Venue, strip, gaps, plat, slabAt, venues } from './venues.js'; import { hex } from './kit.js';
+import { geo, height, inside, buildingAt, surface, nearestRoad, rng } from './geo.js'; import { Venue, strip, gaps, plat, slabAt, venues } from './venues.js'; import { hex } from './kit.js'; import { landmarks } from './landmarks.js';
 export const decor = []; export const holes = []; export const cars = []; export const paved = [], cellar = [];
 /** Paved squares over open ground: [x, z, half width, half length, direction]. */
 export const isPaved = (x, z) => { for (const [a, b, u, v, r] of paved) { const dx = x - a, dz = z - b, c = Math.cos(r), s = Math.sin(r); if (Math.abs(dx * c - dz * s) < u && Math.abs(dx * s + dz * c) < v) return true; } return false; };
@@ -22,7 +22,7 @@ export function blocked(x, z) { for (const h of holes) if (Math.hypot(h[0] - x, 
 export function initPlaces() {
   for (const s of geo.signs) if (buildingAt(s[0] - Math.sin(s[2]) * .8, s[1] - Math.cos(s[2]) * .8) === geo.B[980]) s.gone = true;
   for (const i of [1164, 950]) { open(geo.B[i]); geo.B[i].full = true; } // a hut where the way down to BIG's car park begins; a second outline of the same building as 958
-  mall(); big(); reisdor(); oldBig(); solomon(); fuel(); sportek(); padel(); playgrounds();
+  mall(); big(); reisdor(); oldBig(); solomon(); fuel(); sportek(); padel(); playgrounds(); landmarks({ decor, paved, setH, text: (name, bg, fg) => { const b = { name, k: 'fuel:' + bg + fg }; boardList.push(b); return b; } });
   geo.signs = geo.signs.filter(s => !s.gone); }
 
 // ---------- Lev HaIr mall ----------
@@ -142,7 +142,7 @@ function sportek() { const P = ['#d8452e', '#e8a530', '#3f8f63', '#2f79b5', '#8c
   { const x = 74, z = -1412; decor.push({ x, z, r: 7, far: 1, draw: K => { const y = height(x, z); for (const s of [-1, 1]) for (const e of [-1, 1]) K.tube([x + s * 5, y, z + e * 3], [x + s * 4, y + 13, z], .16, P[0]); K.tube([x - 4, y + 13, z], [x + 4, y + 13, z], .16, P[0]); for (const s of [-.9, .9]) K.tube([x + s, y + 13, z], [x + s, y + 1.2, z + 2.6], .03, st, 4); K.box(x, y + 1.1, z + 2.6, 2.1, .1, .6, P[3]); } }); }
   { const x = -82, z = -1465; decor.push({ x, z, r: 11, draw: K => { const y = height(x, z); K.cyl(x, y + .2, z, 6.5, 6.5, .4, hex('#cfc8b8'), 30); K.cyl(x, y + .42, z, 6.1, 6.1, .04, hex('#3f9cc4'), 30); for (let i = 0; i < 9; i++) { const a = i * .698, r = i ? 3.6 : 0; K.cyl(x + Math.cos(a) * r, y + (i ? 1.2 : 2.2), z + Math.sin(a) * r, .1, .02, i ? 1.6 : 3.6, hex('#d9eef5'), 7); } for (let i = 0; i < 10; i++) { const a = i * .628; K.box(x + Math.cos(a) * 9.4, y + .42, z + Math.sin(a) * 9.4, .5, .08, 1.9, wd, -a); K.box(x + Math.cos(a) * 9.4, y + .2, z + Math.sin(a) * 9.4, .4, .4, 1.4, st, -a); } } }); block(x, z, 6.5, .5); }
   board('ספורטק כרמי גת', -52, -1537, 0, 9); }
-const boardList = []; export const decorNames = () => { const L = []; for (const d of decor) if (d.sign) { d.sign.i = L.length; L.push([d.sign.name, 'fuel:' + d.sign.bg + d.sign.fg]); } for (const b of boardList) { b.i = L.length; L.push([b.name, 'big']); } return L; };
+const boardList = []; export const decorNames = () => { const L = []; for (const d of decor) if (d.sign) { d.sign.i = L.length; L.push([d.sign.name, 'fuel:' + d.sign.bg + d.sign.fg]); } for (const b of boardList) { b.i = L.length; L.push([b.name, b.k || 'big']); } return L; };
 /** Free-standing name board on two posts. */
 function board(name, x, z, yaw, w) { const b = { name }; boardList.push(b); decor.push({ x, z, far: 1, draw: (K, f, plate, signs) => { const y = height(x, z), c = Math.cos(yaw), s = Math.sin(yaw), h = w * 80 / 384; for (const e of [-1, 1]) K.box(x + c * e * (w / 2 - .2), y + 1.9, z - s * e * (w / 2 - .2), .3, 3.8, .3, hex('#6d757b'), yaw); K.box(x, y + 3.2 + h / 2, z, w + .3, h + .3, .2, hex('#22262a'), yaw); for (const e of [0, Math.PI]) signs(b.i, x + Math.sin(yaw + e) * .12, y + 3.2, z + Math.cos(yaw + e) * .12, yaw + e, w, h); } }); }
 
