@@ -1,0 +1,9 @@
+node_modules/
+dist/
+server/data/
+data/raw/
+__pycache__/
+*.tgz
+.env*
+*.pem
+*.key
