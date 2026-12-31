@@ -49,8 +49,12 @@ const count = (kind, x, z, R) => { let n = 0; for (const w of worlds.values()) f
 export const targetOf = peer => { for (const e of worlds.get(peer)?.c.values() || []) if (e.f & F.TARGET && e.car) return e.car; return null; };
 /** Take over a shared car: it becomes ours, and its owner is told to let go. */
 export function claim(c) { const { peer, id } = c.npc, w = worlds.get(peer), e = w?.c.get(id); w?.taken.set(id, performance.now() + 5000); w?.c.delete(id); const n = new Car(c.type, c.x, c.z, c.yaw, c.color, c.extra, c.y); n.vx = c.vx; n.vz = c.vz; n.hp = c.hp; n.loose = true; n.claim = peer + ':' + id; if (e) drop(e); else c.remove(); send('jack', id, peer); return n; }
+/** A player went offline: one of those who stay (lowest id) keeps the cars they left on the street. */
+function adopt(id) { const w = worlds.get(id); if (!w || !net.ok || [net.id, ...net.peers.keys()].sort()[0] !== net.id) return; for (const e of w.c.values()) { if (e.f & (F.NPC | F.AI | F.RIDER | F.TARGET) || e.hp <= 0) continue; const b = e.buf.at(-1), n = new Car(e.type, b.x, b.z, b.yaw, e.color, e.extra, b.y); n.hp = e.hp; n.loose = true; leftBehind(n); } }
+/** Cars people got out of stay where they are for 15 minutes, at most a dozen per player. */
+export function leftBehind(c) { c.left = performance.now(); const L = [...cars].filter(q => q.left && !q.net && !q.keep && q !== me.car).sort((a, b) => a.left - b.left); while (L.length > 12) L.shift().left = 0; }
 let bumpT = 0; export function bump(c, v) { const t = performance.now(); if (t < bumpT) return; bumpT = t + 250; send('bump', [c.npc.id, r1(me.car?.vx || 0), r1(me.car?.vz || 0), r1(v), me.car?.T.mass || 1200], c.npc.peer); }
-export function initShared(sc) { scene = sc; on('leave', p => forget(p.id));
+export function initShared(sc) { scene = sc; on('left', leftBehind); on('leave', p => { adopt(p.id); forget(p.id); });
   T.peers = where; T.remote = (x, z) => count('c', x, z, 300); P.peers = where; P.remote = (x, z) => count('p', x, z, 120);
   P.onNetHit = (p, c) => send('pedhit', 1, c.net);
   on('ev', (k, d, p) => {

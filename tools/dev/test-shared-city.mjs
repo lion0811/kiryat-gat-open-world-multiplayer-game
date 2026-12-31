@@ -16,5 +16,6 @@ export default async ({ open }) => {
   // police chasing b are visible to a
   await b.evaluate(() => { K.leave(true); K.law.heat = 2; }); let cop = 0; for (let i = 0; i < 14 && !cop; i++) { await b.evaluate(() => { K.law.heat = 2; }); await a.waitForTimeout(700); cop = await a.evaluate('[...K.cars].filter(c=>c.npc&&c.extra==="police"&&c.flag&4).length'); } check('police chase visible to the other', cop > 0, cop);
   console.log('state bytes', await a.evaluate(() => { let m = 0; for (const p of K.net.peers.values()) m = Math.max(m, JSON.stringify(p.w || 0).length); return m; }));
-  await b.close(); await a.waitForTimeout(1800); check('everything of a leaver is cleaned up', await a.evaluate('[...K.cars].filter(c=>c.npc).length') === 0 && (await a.evaluate('K.sharedStat().length')) === 0);
+  await b.evaluate(() => { K.law.off = true; K.law.heat = 0; const s = K.roadSpot(125, 104, 0); const c = new K.Car('van', s.x, s.z, s.yaw, '#0a7b3c'); K.ride(c); K.sim(.02); K.leave(true); }); await a.waitForTimeout(1500);
+  await b.close(); await a.waitForTimeout(1800); check('cars a leaver left on the street stay', await a.evaluate('[...K.cars].filter(c=>c.left&&!c.net&&c.color==="#0a7b3c").length') === 1); check('everything of a leaver is cleaned up', await a.evaluate('[...K.cars].filter(c=>c.npc).length') === 0 && (await a.evaluate('K.sharedStat().length')) === 0);
 };

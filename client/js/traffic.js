@@ -24,7 +24,7 @@ const KINDS = ['sedan', 'hatch', 'suv', 'sedan', 'hatch', 'suv', 'suv', 'van', '
 export function updateTraffic(dt, px, pz, camF) {
   TC += dt * 1000; const h = env.hour, dens = h < 5 ? .25 : h < 7 ? .6 : h < 10 ? 1 : h < 15 ? .8 : h < 20 ? 1 : h < 23 ? .6 : .35; const want = Math.round(T.count * dens); tick -= dt; if (tick < 0 && agents.length + T.remote(px, pz) < want) { tick = .12; spawn(px, pz, camF); }
   const obs = [...T.obstacles()]; for (const c of cars) if (!c.ghost) obs.push(c); for (let i = agents.length - 1; i >= 0; i--) { const a = agents[i]; if (a.car.agent !== a) { agents.splice(i, 1); continue; } const d = Math.hypot(a.car.x - px, a.car.z - pz); if (d > 330 && !watched(a.car, d, 900) || a.update(dt, obs) && d > 45 || surplus(a, d, want, px, pz, camF)) { if (a.n.res === a) a.n.res = null; a.car.remove(); agents.splice(i, 1); } }
-  for (const c of cars) if (c.loose && !c.driver) { c.loose_(dt); const d = Math.hypot(c.x - px, c.z - pz); if (!c.keep && d > 380 && !watched(c, d, 1500)) c.remove(); }
+  for (const c of cars) if (c.loose && !c.driver) { c.loose_(dt); const d = Math.hypot(c.x - px, c.z - pz); if (!c.keep && !(c.left && performance.now() - c.left < 9e5) && d > 380 && !watched(c, d, 1500)) c.remove(); }
 }
 // two players who meet bring two sets of traffic: thin ours out where nobody is looking
 function surplus(a, d, want, px, pz, f) { if (d < 80 || tick > -1 || agents.length + T.remote(px, pz) < want * 1.3 + 2) return false; if (((a.car.x - px) * f.x + (a.car.z - pz) * f.z) / d > .3 || T.peers().some(p => Math.hypot(p.x - a.car.x, p.z - a.car.z) < 110)) return false; tick = 0; return true; }
