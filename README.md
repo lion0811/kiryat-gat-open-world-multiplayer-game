@@ -21,3 +21,5 @@ Streets, building outlines, stops, places and names come from open map data. Onl
 
 ## Licences
 Map: (c) OpenStreetMap contributors (ODbL) via Overture Maps Foundation; some building outlines Microsoft ML Buildings (ODbL). Imagery: contains modified Copernicus Sentinel data 2026. Elevation: Terrain Tiles (AWS Open Data). Characters: Microsoft Rocketbox (MIT). three.js (MIT). Fonts: Karantina, Assistant (OFL).
+
+Full licence texts for the bundled characters, fonts and three.js are in `client/licenses/`.
