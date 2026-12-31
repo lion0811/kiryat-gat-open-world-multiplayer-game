@@ -1,4 +1,5 @@
 // Loads the compiled city and answers spatial questions: height, surface, walls, roads.
+import { initCampus } from './campus.js';
 export const BASE = 110;            // metres above sea level mapped to y=0
 export const CURB = 0.14;
 export const geo = { ready: false };
@@ -46,7 +47,7 @@ export async function loadGeo(progress) {
     for (const r of rings) { const n = r.length / 2; for (let k = 0; k < n; k++) { const l = (k + 1) % n; const s = [r[k * 2], r[k * 2 + 1], r[l * 2], r[l * 2 + 1], B]; geo.walls.add(s[0], s[1], s[2], s[3], s); } }
     geo.bGrid.add(x0, z0, x1, z1, B); return B;
   });
-  geo.posts = new Grid(HASH); // lamps, trunks: [x,z,r]
+  initCampus(); geo.posts = new Grid(HASH); // lamps, trunks: [x,z,r]
   geo.chunkIndex = new Map(w.chunks.map(c => [c[0] + ',' + c[1], c]));
   for (const k of ['h', 'chunks', 'buildings']) delete geo[k]; geo.hx = w.h.x0; geo.hz = w.h.z0; geo.hnx = w.h.nx; geo.hnz = w.h.nz;
   geo.ready = true; return geo;
@@ -100,7 +101,7 @@ export function collide(pos, r, y, posts = true) {
   return any;
 }
 // 2D visibility for the camera: distance along the ray until a building
-export function rayWall(ox, oy, oz, dx, dy, dz, max) { let best = max; const L = Math.hypot(dx, dz); if (L < 1e-5) return max; for (const s of geo.walls.near(ox + dx * max / 2, oz + dz * max / 2, max / 2 + 1)) { const ex = s[2] - s[0], ez = s[3] - s[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-7) continue; const t = ((s[0] - ox) * ez - (s[1] - oz) * ex) / den, u = ((s[0] - ox) * dz - (s[1] - oz) * dx) / den; if (t > 0 && t < best && u >= 0 && u <= 1 && oy + dy * t < s[4].top) best = t; } return best; }
+export function rayWall(ox, oy, oz, dx, dy, dz, max) { let best = max; const L = Math.hypot(dx, dz); if (L < 1e-5) return max; for (const s of geo.walls.near(ox + dx * max / 2, oz + dz * max / 2, max / 2 + 1)) { if (s[4].fence) continue; const ex = s[2] - s[0], ez = s[3] - s[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-7) continue; const t = ((s[0] - ox) * ez - (s[1] - oz) * ex) / den, u = ((s[0] - ox) * dz - (s[1] - oz) * dx) / den; if (t > 0 && t < best && u >= 0 && u <= 1 && oy + dy * t < s[4].top) best = t; } return best; }
 export const toLatLon = (x, z) => [geo.origin[0] - z / geo.origin[3], geo.origin[1] + x / geo.origin[2]];
 export function hoodAt(x, z) { let b = '', d = 1e18; for (const h of geo.hoods) { const q = (h[1] - x) ** 2 + (h[2] - z) ** 2; if (q < d && !/קרית גת|כיכר/.test(h[0])) { d = q; b = h[0]; } } return b; }
 export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { U } from './materials.js'; import { carU } from '../cars.js'; import { setNightSigns } from './chunks.js';
 export const DAY = 2880; // real seconds per game day
-export const env = { hour: 10, night: 0, wet: 0, rain: 0, pud: 0, goldK: 0, gold: false, cloud: .3, dust: 0, weather: 'clear', offset: 0, forced: null };
+export const env = { hour: 10, night: 0, wet: 0, rain: 0, pud: 0, goldK: 0, shift: 0, gold: false, cloud: .3, dust: 0, weather: 'clear', offset: 0, forced: null };
 const S = { sun: { value: new THREE.Vector3(0, 1, 0) }, moon: { value: new THREE.Vector3() }, zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, cloud: { value: .3 }, night: { value: 0 }, t: { value: 0 }, envp: { value: 0 } };
 let sun, hemi, dome, pm, rt, scene, rend, rainM, lastEnv = -1, envScene, D = new THREE.Vector3(), C = (h) => new THREE.Color(h);
 export let sunLight;
@@ -23,7 +23,7 @@ export function initSky(sc, renderer) {
 export function setShadow(size, range) { sun.castShadow = size > 0; if (size) { sun.shadow.mapSize.set(size, size); sun.shadow.radius = size > 1100 ? 2.2 : 1; sun.shadow.map?.dispose(); sun.shadow.map = null; const c = sun.shadow.camera; c.left = -range; c.right = range; c.top = range; c.bottom = -range; c.updateProjectionMatrix(); sun.userData.r = range; } }
 const WX = ['clear', 'clear', 'cloudy', 'clear', 'haze', 'cloudy', 'rain', 'clear', 'clear', 'cloudy']; const lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 export function updateSky(dt, cam, focus) {
-  const now = Date.now() / 1000 + env.offset; const hour = env.forcedHour ?? (env.gold ? 16.85 : undefined) ?? (now / DAY * 24 + 9) % 24; env.hour = hour; env.day = Math.floor((now / DAY * 24 + 9) / 24); const slot = Math.floor(now / 540); env.weather = env.forced || WX[(slot * 7919 >>> 3) % WX.length];
+  const now = Date.now() / 1000 + env.offset; const hour = env.forcedHour ?? (env.gold ? 16.85 : undefined) ?? ((now / DAY * 24 + 9 + (env.shift = Math.abs(env.shift) < .01 ? 0 : env.shift - Math.sign(env.shift) * Math.min(Math.abs(env.shift), dt * .05))) % 24 + 24) % 24; env.hour = hour; env.day = Math.floor((now / DAY * 24 + 9) / 24); const slot = Math.floor(now / 540); env.weather = env.forced || WX[(slot * 7919 >>> 3) % WX.length];
   const k = Math.min(1, dt * .12) || 0, T = { clear: [.22, 0, 0], cloudy: [.62, 0, 0], rain: [.95, 1, 0], haze: [.35, 0, 1] }[env.weather]; const kk = env.init ? k : 1; env.init = 1; env.cloud = lerp(env.cloud, T[0], kk); env.rain = lerp(env.rain, T[1], kk); env.dust = lerp(env.dust, T[2], kk); env.wet = lerp(env.wet, T[1], T[1] ? kk * 1.5 : kk * .3); env.pud = kk === 1 ? T[1] : Math.max(0, Math.min(1, env.pud + (env.rain > .4 ? dt / 70 * env.rain : -dt / 240)));
   const a = (hour - 6) / 12 * Math.PI; D.set(Math.cos(a) * .92, Math.sin(a) * .82, .42).normalize(); const el = D.y, day = ss(-.12, .16, el), gold = ss(-.12, .06, el) * (1 - ss(.12, .5, el)); env.night = 1 - ss(-.1, .1, el); S.sun.value.copy(D); S.moon.value.set(-D.x, Math.max(.35, -D.y), .3).normalize(); S.night.value = env.night; S.cloud.value = env.cloud; S.t.value = now % 5000;
   env.goldK = gold * day * (1 - ss(.45, .9, env.cloud)) * (1 - env.rain); U.gold.value = env.goldK; U.pl.value = env.pud; U.rain.value = env.rain; carU.wet.value = Math.max(env.rain, env.wet * .7); carU.t.value = now % 3600;

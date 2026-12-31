@@ -12,17 +12,17 @@ Friends on the same network open `http://<your-ip>:8080`. For the internet, host
 - `client/js/world/` map data, ground, buildings, props, sky and weather
 - `client/js/` cars, vehicle (physics), traffic, peds, people, player, law, missions, content (all story text), net, remote, ui, map, audio
 - `server/server.js` static host, rooms, sync, saves, scores
-- `tools/` map compiler (Overture Maps -> `client/data`), texture and character conversion, `tools/dev` browser tests
+- `tools/` map compiler (`build_world.py`, then `build_campus.py`: Overture Maps -> `client/data`), texture and character conversion, `tools/dev` browser tests
 
 Positions are client-authoritative: fine among friends, not cheat-proof.
 
 The city is shared: each player simulates the traffic, police, pedestrians and left-behind cars near them, and `client/js/share.js` shows those to everyone else, so friends see and can hit or take the same cars.
 
 ## Tests
-`npm test` runs the two-player test. Run any other with `node tools/dev/play.mjs $PWD/tools/dev/test-<name>.mjs` (needs Playwright with Chromium): shared-city, coop-chase, events, reverse, fx (image effects), crowd, rigs (suspension, crashes, puddles, traffic paths, slow motion), jobs, missions, races, police, save, chat, voice, input-ui, room (the claude.ai build).
+`npm test` runs the two-player test. Run any other with `node tools/dev/play.mjs $PWD/tools/dev/test-<name>.mjs` (needs Playwright with Chromium): shared-city, coop-chase, events, reverse, fx (image effects), city (schools, shops, memory), crowd, rigs (suspension, crashes, puddles, traffic paths, slow motion), jobs, missions, races, police, save, chat, voice, input-ui, room (the claude.ai build).
 
 ## Data accuracy
-Streets, building outlines, stops, places and names come from open map data. Only about 39 buildings have a recorded floor count; other heights, and all facades, colours, trees and street furniture along roads, are estimated.
+Streets, building outlines, stops, places and names come from open map data. Only about 39 buildings have a recorded floor count; other heights, and all facades, colours, shop interiors, school fences and gates, trees and street furniture along roads, are estimated.
 
 ## Licences
 The game code is MIT licensed, see `LICENSE`. That does not cover the third-party data and assets below, which keep their own licences.
