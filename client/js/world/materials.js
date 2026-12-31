@@ -85,9 +85,9 @@ export function facadeMaterial() {
         return c*(1.-.45*clamp(h.z/D,0.,1.)); }`)
       .replace('#include <map_fragment>', `
       float T=floor(vB.x+.5),sd=vB.y+.0003,Hh=vB.z,L=vB.w; vec2 q=vF; vec2 fw=max(fwidth(q),vec2(.002)); fR=.9;fE=vec3(0);fN=vec3(0);fM=0.; vec3 col; float grime=vn(vWP.xz*.35+vWP.y*.2);
-      float up=abs(vWN.y);
+      float up=abs(vWN.y); bool kg=vWP.z<-1200.;
       if(T>=20.){ // detail parts
-        if(T<21.){col=pal(sd)*(.9+.12*grime);} else if(T<22.){col=vec3(.9);fR=.4;} else if(T<23.){vec2 pg=abs(q); float edge=max(step(.91,pg.x),step(.51,pg.y)); float tb=step(.86,fract(q.x*8.)); col=mix(vec3(.05,.07,.13)*(1.+.7*tb),vec3(.7),edge);fR=mix(.1,.5,edge);fM=.35;} else if(T<24.){col=vec3(.42,.52,.55);fR=.08;} else if(T<25.){col=vec3(.12);fR=.6;} else if(T<26.){col=vec3(.72,.72,.7);fR=.6;} else if(T<27.){col=vec3(.62,.6,.56)*(.8+.3*grime);} else if(T<28.){col=vec3(.4,.28,.16);fR=.8;}
+        if(T<21.){col=(kg?vec3(.76,.76,.74):pal(sd))*(.9+.12*grime);} else if(T<22.){col=vec3(.9);fR=.4;} else if(T<23.){vec2 pg=abs(q); float edge=max(step(.91,pg.x),step(.51,pg.y)); float tb=step(.86,fract(q.x*8.)); col=mix(vec3(.05,.07,.13)*(1.+.7*tb),vec3(.7),edge);fR=mix(.1,.5,edge);fM=.35;} else if(T<24.){col=vec3(.42,.52,.55);fR=.08;} else if(T<25.){col=vec3(.12);fR=.6;} else if(T<26.){col=vec3(.72,.72,.7);fR=.6;} else if(T<27.){col=vec3(.62,.6,.56)*(.8+.3*grime);} else if(T<28.){col=vec3(.4,.28,.16);fR=.8;}
         else if(T<29.){ float w=max(fw.x*8.,.001); float bar=fract(q.x*8.); float rail=step(vB.w-.07,q.y)+step(q.y,-vB.w+.07); if(up<.5&&rail<.5&&(w<.5?bar>.24:hs(floor(gl_FragCoord.xy))>.34))discard; col=hs(vec2(sd,3.))<.5?vec3(.86):vec3(.2,.21,.22); fR=.5; }
         else if(T<30.){ // enclosed balcony: parapet, sliding panes or slatted shutters above
           float hw1=vB.z,hh=vB.w,y=q.y+hh; vec3 pr=hs(vec2(sd,6.))<.5?pal(sd)*.97:acc(sd); col=pr*(.9+.12*grime)*(1.-.12*smoothstep(.5,0.,y)*vn(q*3.));
@@ -97,7 +97,7 @@ export function facadeMaterial() {
         else if(T<31.){ col=hs(vec2(sd,5.))<.35?vec3(.70,.16,.13):hs(vec2(sd,5.))<.65?vec3(.12,.36,.28):vec3(.14,.27,.46); col=mix(col,vec3(.9,.88,.82),step(.5,fract(q.x*1.6))*step(.5,hs(vec2(sd,8.)))); fR=.95; }
         else if(T<32.){col=vec3(.13,.36,.20);fR=.5;}
         else if(T<33.){col=vec3(.86,.85,.82);fR=.5;}
-        else if(T<34.){col=acc(sd)*(.9+.12*grime);}
+        else if(T<34.){col=(kg?vec3(.60,.61,.61):acc(sd))*(.9+.12*grime);}
         else { col=vec3(.86,.855,.83)*(.92+.1*grime); fR=.5; float r=length(q-vec2(.1,0.)); if(up<.5&&vB.w>.5){ float ring=.5+.5*step(.4,fract(r*22.)); col=mix(col,vec3(.16)*mix(.8,ring*1.3,1.-smoothstep(.01,.04,fw.x)),1.-smoothstep(.24,.255,r)); } }
       } else if(up>.35){
         if(T<.5&&up<.985){ // clay tiles
@@ -110,12 +110,12 @@ export function facadeMaterial() {
         vec3 tW=normalize(vec3(-vWN.z,0.,vWN.x)), Vw=normalize(cameraPosition-vWP); vec3 v3=vec3(dot(Vw,tW),Vw.y,abs(dot(Vw,vWN))); vec3 s3=vec3(dot(uSun,tW),uSun.y,dot(uSun,vWN)); vec2 pv=clamp(-v3.xy/max(v3.z,.12),-4.,4.); vec2 ps=s3.z>.02?clamp(s3.xy/s3.z,-6.,6.):vec2(0); vec3 ray=vec3(-v3.xy,v3.z);
         float n1=vn(q*vec2(1.3,.6)), n2=vn(q*vec2(7.,5.)+sd*50.), n4=vn(q*vec2(.35,.22)+sd*20.);
         col=base*(.90+.07*grime+.07*n4+.05*(n2-.5)*near);
-        bool stone=T==5.||T==7.||(T==1.||T==2.)&&mod(S,8.)>4.5||T==0.&&mod(S,6.)<.5; if(T==3.||T==8.)stone=false;
+        bool stone=T==5.||T==7.||(T==1.||T==2.)&&mod(S,8.)>4.5||T==0.&&mod(S,6.)<.5; if(T==3.||T==8.)stone=false; if(kg&&T==2.)stone=mod(S,4.)<2.5;
         vec3 ac=acc(sd); bool big=T==1.||T==2.;
         if(stone){ vec2 sz=T==2.?vec2(.9,.45):vec2(.5,.27); vec2 b=vec2(q.x/sz.x+mod(floor(q.y/sz.y),2.)*.5,q.y/sz.y); vec2 f=fract(b); vec2 fb=floor(b); float jn=smoothstep(0.,.02,f.x)*smoothstep(0.,.035,f.y); vec3 sc=mod(S,3.)<1.?vec3(.86,.79,.67):mod(S,3.)<2.?vec3(.87,.84,.78):vec3(.82,.75,.65); col=sc*(.93+.12*mix(.5,hs(fb),near)+.06*(n2-.5)*near)*(.95+.08*n4); col=mix(col,col*vec3(1.05,.93,.8),step(.86,hs(fb+9.))*near*.5); col*=mix(1.,mix(.70,1.,jn),near); fN.xy=(vec2(hs(fb+3.),hs(fb+5.))-.5)*.10*near; }
         else { fN.xy=(vec2(vn(q*17.),vn(q*17.+31.))-.5)*.16*near; }
         // weathering: splash zone, rain streaks from the parapet, soot under slabs
-        if(T==2.&&vWP.z<-1200.) col=mix(col,mod(S,4.)<3.?vec3(.86,.86,.84):vec3(.56,.57,.58),.72); // Carmei Gat: white and grey towers
+        if(kg&&T==2.&&!stone) col=vec3(.87,.87,.86)*(.95+.06*n2); // Carmei Gat after photos: cream stone or white, with tall grey strips
         col*=1.-.20*smoothstep(1.1,0.,q.y)*(.4+n1); float streak=smoothstep(.52,.9,vn(vec2(q.x*2.6+sd*30.,q.y*.09))); col*=1.-.10*streak*smoothstep(Hh-6.,Hh,q.y)*(T==2.?.3:1.)*(.4+fract(sd*9.7)); col*=1.-.035*smoothstep(.45,.9,vn(vec2(q.x*4.,q.y*.2+sd*9.)));
         float win=0.,frame=0.,rev=0.,glz=1.,shopT=0.,dep=.16; vec2 cell=vec2(0),lp=vec2(0),hw=vec2(1),R=vec2(1.6,1.35);
         if(T<=2.||T==5.||T==7.){
@@ -128,7 +128,7 @@ export function facadeMaterial() {
           float ok=(balc||stair||pil?1.:step(.14,r))*step(1.7,L)*step(q.y+fh*.55,Hh)*step(0.,q.y)*step(cx,nn)*step(0.,cx);
           // colour composition: accent bays, slab lines, ground-floor plinth
           if(big&&!stone){ if(mod(S,3.)<1.&&(stair||balc&&mod(S,2.)<1.))col=mix(col,ac*(.9+.12*grime),.92); if(mod(S,5.)<1.)col=mix(col,ac*(.9+.1*grime),step(q.y,fh)*.9); }
-          if(T==2.){ float band=step(.5,fract(sd*3.))*step(abs(fract(cx/3.)-.5),.17); col=mix(col,ac*(.9+.1*grime),band*.9); }
+          if(kg&&T==2.){ float gs=step(abs(abs(cx-nn*.5)-nn*.22),max(.5,nn*.1))*step(9.,L); col=mix(col,(stone?vec3(.56,.57,.57):vec3(.27,.29,.31))*(.92+.1*grime),gs); } else if(T==2.){ float band=step(.5,fract(sd*3.))*step(abs(fract(cx/3.)-.5),.17); col=mix(col,ac*(.9+.1*grime),band*.9); }
           if(big&&fl>.5){ float slab=bx(vec2(0.,p.y),vec2(0.,.05),vec2(9.,T==2.?.10:.035),fw); col=mix(col,T==2.?vec3(.88,.87,.85):col*.86,slab*(mod(S,7.)<4.?1.:0.)); }
           if(T==5.){ vec3 a5=hs(vec2(sd,2.))<.33?vec3(.75,.45,.24):hs(vec2(sd,2.))<.66?vec3(.30,.48,.62):vec3(.52,.60,.38); col=mix(col,a5*.85,bx(p,vec2(0.,.42),vec2(cw*.4,.30),fw)*ok*.85); }
           if(stair)col=mix(col,col*.9,bx(p,vec2(0.),vec2(1.15,9.),fw));
