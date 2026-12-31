@@ -20,6 +20,8 @@ Positions are client-authoritative: fine among friends, not cheat-proof.
 Streets, building outlines, stops, places and names come from open map data. Only about 39 buildings have a recorded floor count; other heights, and all facades, colours, trees and street furniture along roads, are estimated.
 
 ## Licences
+The game code is MIT licensed, see `LICENSE`. That does not cover the third-party data and assets below, which keep their own licences.
+
 Map: (c) OpenStreetMap contributors (ODbL) via Overture Maps Foundation; some building outlines Microsoft ML Buildings (ODbL). Imagery: contains modified Copernicus Sentinel data 2026. Elevation: Terrain Tiles (AWS Open Data). Characters: Microsoft Rocketbox (MIT). three.js (MIT). Fonts: Karantina, Assistant (OFL).
 
 Full licence texts for the bundled characters, fonts and three.js are in `client/licenses/`.
