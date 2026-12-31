@@ -9,20 +9,20 @@ Open-world multiplayer game on the real map of Kiryat Gat. three.js client with 
 Friends on the same network open `http://<your-ip>:8080`. For the internet, host it on any Node server behind HTTPS (HTTPS is also what lets browsers use the microphone for voice chat; players behind strict NATs may also need a TURN server, set in `client/js/net.js`). Saves and race scores are stored in `server/data/`.
 
 ## Layout
-- `client/js/world/` map data, ground, buildings, props, sky and weather
+- `client/js/world/` map data, ground, buildings, props, sky and weather; `venues.js` is the engine for places you can enter (floors, stairs, lifts, shops) and `places.js` builds them: Lev HaIr mall, BIG Carmei Gat with its car park, Reisdor, the old BIG, Beit Gavriel, I-Solomon, petrol stations, the Sportek, padel courts and playgrounds
 - `client/js/` cars, vehicle (physics), traffic, peds, people, player, law, missions, content (all story text), net, remote, ui, map, audio
 - `server/server.js` static host, rooms, sync, saves, scores
-- `tools/` map compiler (`build_world.py`, then `build_campus.py`: Overture Maps -> `client/data`), texture and character conversion, `tools/dev` browser tests
+- `tools/` map compiler (`build_world.py`, then `build_campus.py` and `build_parks.py`: Overture Maps -> `client/data`), texture and character conversion, `tools/dev` browser tests
 
 Positions are client-authoritative: fine among friends, not cheat-proof.
 
 The city is shared: each player simulates the traffic, police, pedestrians and left-behind cars near them, and `client/js/share.js` shows those to everyone else, so friends see and can hit or take the same cars.
 
 ## Tests
-`npm test` runs the two-player test. Run any other with `node tools/dev/play.mjs $PWD/tools/dev/test-<name>.mjs` (needs Playwright with Chromium): shared-city, coop-chase, events, reverse, fx (image effects), city (schools, shops, memory), crowd, rigs (suspension, crashes, puddles, traffic paths, slow motion), jobs, missions, races, police, save, chat, voice, input-ui, room (the claude.ai build).
+`npm test` runs the two-player test. Run any other with `node tools/dev/play.mjs $PWD/tools/dev/test-<name>.mjs` (needs Playwright with Chromium): shared-city, coop-chase, events, reverse, fx (image effects), city (schools, shops, memory), venues (walking through the malls, lifts, stairs, underground parking), crowd, rigs (suspension, crashes, puddles, traffic paths, slow motion), jobs, missions, races, police, save, chat, voice, input-ui, room (the claude.ai build).
 
 ## Data accuracy
-Streets, building outlines, stops, places and names come from open map data. Only about 39 buildings have a recorded floor count; other heights, and all facades, colours, shop interiors, school fences and gates, trees and street furniture along roads, are estimated.
+Streets, building outlines, stops, places and names come from open map data. Only about 39 buildings have a recorded floor count; other heights, and all facades, colours, shop interiors, school fences and gates, trees and street furniture along roads, are estimated. The layouts inside the malls, which shop is on which floor, the positions of the Sportek equipment and padel courts, and many playgrounds are estimated too. Shops whose real name is not known carry a general name such as "shoes".
 
 ## Licences
 The game code is MIT licensed, see `LICENSE`. That does not cover the third-party data and assets below, which keep their own licences.

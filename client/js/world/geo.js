@@ -1,5 +1,5 @@
 // Loads the compiled city and answers spatial questions: height, surface, walls, roads.
-import { initCampus } from './campus.js';
+import { slabAt, at } from './venues.js'; import { initPlaces, isPaved } from './places.js'; import { initCampus } from './campus.js';
 export const BASE = 110;            // metres above sea level mapped to y=0
 export const CURB = 0.14;
 export const geo = { ready: false };
@@ -43,12 +43,12 @@ export async function loadGeo(progress) {
     const rings = b.slice(4).map(r => { const f = new Float32Array(r.length); for (let k = 0; k < f.length; k++) f[k] = r[k] / 10; return f; });
     let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9; const o = rings[0];
     for (let k = 0; k < o.length; k += 2) { x0 = Math.min(x0, o[k]); x1 = Math.max(x1, o[k]); z0 = Math.min(z0, o[k + 1]); z1 = Math.max(z1, o[k + 1]); const y = height(o[k], o[k + 1]); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    const B = { i, t: b[0], h: b[1] / 10, seed: b[2], roof: b[3], rings, x0, z0, x1, z1, y0, y1, top: y1 + b[1] / 10 };
+    const B = { i, t: b[0] === 1 && z1 < -1200 ? 2 : b[0], /* Carmei Gat was built from 2016 on: modern flats */ h: b[1] / 10, seed: b[2], roof: b[3], rings, x0, z0, x1, z1, y0, y1, top: y1 + b[1] / 10 };
     for (const r of rings) { const n = r.length / 2; for (let k = 0; k < n; k++) { const l = (k + 1) % n; const s = [r[k * 2], r[k * 2 + 1], r[l * 2], r[l * 2 + 1], B]; geo.walls.add(s[0], s[1], s[2], s[3], s); } }
     geo.bGrid.add(x0, z0, x1, z1, B); return B;
   });
-  initCampus(); geo.posts = new Grid(HASH); // lamps, trunks: [x,z,r]
   geo.chunkIndex = new Map(w.chunks.map(c => [c[0] + ',' + c[1], c]));
+  initCampus(); geo.plats = new Grid(16); initPlaces(); geo.posts = new Grid(HASH); // lamps, trunks: [x,z,r]
   for (const k of ['h', 'chunks', 'buildings']) delete geo[k]; geo.hx = w.h.x0; geo.hz = w.h.z0; geo.hnx = w.h.nx; geo.hnz = w.h.nz;
   geo.ready = true; return geo;
 }
@@ -68,7 +68,7 @@ const ras = new Map();
 export function surface(x, z) {
   const X0 = geo.bounds[0], Z0 = geo.bounds[1], cx = Math.floor((x - X0) / 256), cz = Math.floor((z - Z0) / 256), key = cx + ',' + cz; let g = ras.get(key);
   if (g === undefined) { const c = geo.chunkIndex.get(key); g = c ? raster(c) : null; ras.set(key, g); if (ras.size > 40) ras.delete(ras.keys().next().value); }
-  return g ? g[Math.min(511, ((z - Z0 - cz * 256) * 2) | 0) * 512 + Math.min(511, ((x - X0 - cx * 256) * 2) | 0)] : 0;
+  const m = g ? g[Math.min(511, ((z - Z0 - cz * 256) * 2) | 0) * 512 + Math.min(511, ((x - X0 - cx * 256) * 2) | 0)] : 0; return m !== 1 && m !== 2 && m !== 10 && isPaved(x, z) ? 2 : m;
 }
 export function chunkArrays(c) { const o = c[2], nv = c[3], ni = c[4], nc = c[5]; const v = new Uint16Array(geo.ground, o, nv * 2), m = new Uint8Array(geo.ground, o + nv * 4, nv); let p = (o + nv * 5 + 3) & ~3; const big = nv > 65535, idx = big ? new Uint32Array(geo.ground, p, ni) : new Uint16Array(geo.ground, p, ni); p = (p + ni * (big ? 4 : 2) + 3) & ~3; return { v, m, idx, curb: new Uint16Array(geo.ground, p, nc * 4) }; }
 function raster(c) {
@@ -85,6 +85,7 @@ export function nearestRoad(x, z, r = 30, f = e => e.drive) { let best = null, b
 const _sf = { y: 0, m: 0 };
 export function floor(x, z, yRef = 1e9) {
   const m = surface(x, z); let y = height(x, z) - (m === 1 ? CURB : 0); _sf.m = m;
+  const sy = slabAt(x, z, yRef); if (sy > -1e8 && (sy > y || at.hole || yRef < y - 1.1)) { _sf.y = sy; _sf.m = 1; return _sf; } if (at.hole && yRef < 1e8) y -= 12;
   const dk = geo.deckGrid.at(x, z);
   if (dk) for (const s of dk) { const e = s.e, k = s.k * 2, p = e.p, ax = p[k], az = p[k + 1], dx = p[k + 2] - ax, dz = p[k + 3] - az, L = Math.sqrt(dx * dx + dz * dz) || 1, t = ((x - ax) * dx + (z - az) * dz) / L; if (t < -1.5 || t > L + 1.5) continue; const o = Math.abs((x - ax) * dz - (z - az) * dx) / L; if (o > e.hw + .2) continue;
     const D = e.s[s.k] + Math.max(0, Math.min(L, t)), yy = height(ax + dx * t / L, az + dz * t / L) + deckOff(e, D) - CURB; if (yy > y && yy < yRef + 1.1) { y = yy; _sf.m = 1; } }
@@ -96,12 +97,12 @@ export function buildingAt(x, z) { const a = geo.bGrid.at(x, z); if (a) for (con
 export const hit = { nx: 0, nz: 0, depth: 0, post: null };
 export function collide(pos, r, y, posts = true) {
   let any = false; hit.depth = 0; hit.post = null;
-  for (let it = 0; it < 2; it++) for (const s of geo.walls.near(pos.x, pos.z, r)) { if (y > s[4].top - .3) continue; const dx = s[2] - s[0], dz = s[3] - s[1], L = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((pos.x - s[0]) * dx + (pos.z - s[1]) * dz) / L)); let nx = pos.x - s[0] - dx * t, nz = pos.z - s[1] - dz * t; const d = Math.hypot(nx, nz); if (d < r) { if (d < 1e-4) { nx = dz; nz = -dx; const q = Math.hypot(nx, nz); nx /= q; nz /= q; } else { nx /= d; nz /= d; } pos.x += nx * (r - d); pos.z += nz * (r - d); any = true; if (r - d > hit.depth) { hit.depth = r - d; hit.nx = nx; hit.nz = nz; } } }
+  for (let it = 0; it < 2; it++) for (const s of geo.walls.near(pos.x, pos.z, r)) { if (y > s[4].top - .3 || y + 1.6 < s[4].bot) continue; const dx = s[2] - s[0], dz = s[3] - s[1], L = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((pos.x - s[0]) * dx + (pos.z - s[1]) * dz) / L)); let nx = pos.x - s[0] - dx * t, nz = pos.z - s[1] - dz * t; const d = Math.hypot(nx, nz); if (d < r) { if (d < 1e-4) { nx = dz; nz = -dx; const q = Math.hypot(nx, nz); nx /= q; nz /= q; } else { nx /= d; nz /= d; } pos.x += nx * (r - d); pos.z += nz * (r - d); any = true; if (r - d > hit.depth) { hit.depth = r - d; hit.nx = nx; hit.nz = nz; } } }
   if (posts) for (const p of geo.posts.near(pos.x, pos.z, r + .5)) { if (p[3]) continue; const nx = pos.x - p[0], nz = pos.z - p[1], d = Math.hypot(nx, nz), q = r + p[2]; if (d < q && d > 1e-4) { pos.x += nx / d * (q - d); pos.z += nz / d * (q - d); any = true; hit.depth = q - d; hit.nx = nx / d; hit.nz = nz / d; hit.post = p; } }
   return any;
 }
 // 2D visibility for the camera: distance along the ray until a building
-export function rayWall(ox, oy, oz, dx, dy, dz, max) { let best = max; const L = Math.hypot(dx, dz); if (L < 1e-5) return max; for (const s of geo.walls.near(ox + dx * max / 2, oz + dz * max / 2, max / 2 + 1)) { if (s[4].fence) continue; const ex = s[2] - s[0], ez = s[3] - s[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-7) continue; const t = ((s[0] - ox) * ez - (s[1] - oz) * ex) / den, u = ((s[0] - ox) * dz - (s[1] - oz) * dx) / den; if (t > 0 && t < best && u >= 0 && u <= 1 && oy + dy * t < s[4].top) best = t; } return best; }
+export function rayWall(ox, oy, oz, dx, dy, dz, max) { let best = max; const L = Math.hypot(dx, dz); if (L < 1e-5) return max; for (const s of geo.walls.near(ox + dx * max / 2, oz + dz * max / 2, max / 2 + 1)) { if (s[4].fence && !s[4].pane) continue; const ex = s[2] - s[0], ez = s[3] - s[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-7) continue; const t = ((s[0] - ox) * ez - (s[1] - oz) * ex) / den, u = ((s[0] - ox) * dz - (s[1] - oz) * dx) / den; if (t > 0 && t < best && u >= 0 && u <= 1 && oy + dy * t < s[4].top && !(oy + dy * t < s[4].bot)) best = t; } return best; }
 export const toLatLon = (x, z) => [geo.origin[0] - z / geo.origin[3], geo.origin[1] + x / geo.origin[2]];
 export function hoodAt(x, z) { let b = '', d = 1e18; for (const h of geo.hoods) { const q = (h[1] - x) ** 2 + (h[2] - z) ** 2; if (q < d && !/קרית גת|כיכר/.test(h[0])) { d = q; b = h[0]; } } return b; }
 export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

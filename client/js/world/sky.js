@@ -34,6 +34,6 @@ export function updateSky(dt, cam, focus) {
   const f = focus; const q = _q.setFromUnitVectors(_z, L), inv = _q2.copy(q).invert(); _v.copy(f).applyQuaternion(inv); _v.x = Math.round(_v.x / tx) * tx; _v.y = Math.round(_v.y / tx) * tx; _v.applyQuaternion(q); sun.target.position.copy(_v); sun.position.copy(_v).addScaledVector(L, 300); 
   U.night.value = env.night; U.sun.value.copy(D); U.wet.value = env.wet; U.time.value = now % 86400; carU.night.value = Math.max(env.night, env.rain * .5); setNightSigns(env.night); dome.position.copy(cam.position);
   const key = Math.floor(hour * 6) + env.weather + (env.cloud * 6 | 0); if (key !== lastEnv) { lastEnv = key; const o = rt; rt = pm.fromScene(envScene, 0, 1, 200); scene.environment = rt.texture; o?.dispose(); } scene.environmentIntensity = lerp(1.3, .62, day);
-  rend.toneMappingExposure = lerp(1.9, .78, day) + env.cloud * .1; const u = rainM.material.uniforms; rainM.visible = env.rain > .05; u.t.value = now % 1000; u.c.value.copy(cam.position); u.a.value = env.rain * .32;
+  rend.toneMappingExposure = lerp(1.9, .78, day) + env.cloud * .1; const u = rainM.material.uniforms; rainM.visible = env.rain > .05 && !env.roof; u.t.value = now % 1000; u.c.value.copy(cam.position); u.a.value = env.rain * .32;
 }
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1), _v = new THREE.Vector3();
