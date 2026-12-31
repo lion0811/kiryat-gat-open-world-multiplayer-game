@@ -41,3 +41,4 @@ input,select{background:#0a101a;border:1px solid var(--line);border-radius:3px;p
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 claude-share{--claude-color:#f3ecdc;--claude-background:rgba(243,236,220,.14);--claude-radius:3px;--claude-height:36px}
 .touch #prompt{bottom:23%}
+#slowmo{position:absolute;left:50%;top:22px;transform:translateX(-50%);text-align:center;opacity:.6}#slowmo.on{opacity:1}#slowmo[hidden]{display:none}#slowmo b{font-size:15px;text-shadow:0 1px 4px #000}#slowmo div{width:150px;height:5px;margin-top:5px;background:rgba(13,20,32,.55)}#slowmo i{display:block;height:100%;background:var(--am)}.t8{right:202px;top:128px;width:52px!important;height:52px!important}

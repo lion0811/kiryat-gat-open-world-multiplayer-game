@@ -1,5 +1,5 @@
 // Streams city chunks: ground, kerbs, buildings, markings, bridges, signs and near-field building detail.
-import * as THREE from 'three';
+import { kitbashRoof } from './kitbash.js'; import * as THREE from 'three';
 import { geo, height, chunkArrays, deckOff, pointAt, floor, CURB, rng, inside, buildingAt } from './geo.js';
 import { groundMaterial, facadeMaterial, U } from './materials.js';
 import { Kit, hex, vcMat } from './kit.js';
@@ -76,6 +76,7 @@ function detail(c) {
         if (T < 2 && L > 7) for (const u of L > 14 ? [.12, L - .12] : [.12]) if (R() < .7) at(u, .06, b.h / 2 - .2, .045, b.h / 2 - .2, .045, 32); // rain pipes
         if (perg && L > 7 && free(L / 2, 3.6) && free(2, 3.6) && free(L - 2, 3.6) && floorMat(ax + tx * L / 2 + nx * 3.4, az + tz * L / 2 + nz * 3.4) !== 1) { perg = false; const w = Math.min(2.6, L * .35), u = L * .72 > L - w ? L / 2 : L * .6; for (const e of [-1, 1]) { at(u + e * w, 2.9, 1.25, .06, 1.25, .06, 27, 0, 0); f.box(ax + tx * (u + e * w) + nx * 1.5, b.y1 + 2.52, az + tz * (u + e * w) + nz * 1.5, nx, nz, 1.5, .08, .05, 27, s); } for (let q = 0; q < 7; q++) at(u, .3 + q * .44, 2.64, w + .2, .05, .035, 27, 0, 0); } } }
     const top = b.top - (T ? .85 : 0); if (T <= 2 || T === 5) { if (!b.roof) { const n = T === 0 ? 1 : T === 5 ? 3 : Math.min(16, 3 + fl * 1.5), W = b.x1 - b.x0, H = b.z1 - b.z0; let done = 0; for (let k = 0; k < n * 4 && done < n; k++) { const x = b.x0 + W * R(), z = b.z0 + H * R(); if (!inside(b, x, z) || !inside(b, x + 1.5, z + 1.4) || !inside(b, x - 1.5, z - 1)) continue; done++; f.box(x, top + .75, z + .5, 1, 0, .95, .05, .55, 22, s, -.75); tank(f, x, top + 1.35, z - .1, s); f.box(x, top + .5, z - .1, 1, 0, .5, .5, .04, 24, s); } if (T && T < 3) { const mx = (b.x0 + b.x1) / 2, mz = (b.z0 + b.z1) / 2; if (inside(b, mx, mz)) f.box(mx, top + 1.3, mz, 1, 0, 1.8, 1.3, 1.8, 20, s); } } else { if (b.rt) tank(f, b.rt[0], b.rt[1] + .2, b.rt[2], s); } }
+    if (T && T !== 6 && !b.roof && b.h > 3) kitbashRoof(f, b, R, b.top - (T === 3 || T === 8 ? .5 : .85) + (T === 3 || T === 8 ? 0 : .02), inside, T === 3 || T === 4 || T === 5 || T === 8);
     if (T === 3 || T === 4 || T === 8) { const n = Math.min(26, (b.x1 - b.x0) * (b.z1 - b.z0) / 170); for (let k = 0; k < n; k++) { const x = b.x0 + (b.x1 - b.x0) * R(), z = b.z0 + (b.z1 - b.z0) * R(); if (inside(b, x, z) && inside(b, x + 2, z + 2) && inside(b, x - 2, z - 2)) { const q = T === 8 ? 2.2 : 1; f.box(x, b.top - .5 + .6 * q, z, 1, 0, 1.1 * q, .6 * q, .8 * q, 25, s); } } } }
   const g = new THREE.Group(); if (f.i.length) g.add(mesh(f.build(), matF, true)); g.matrixAutoUpdate = false; return g;
 }

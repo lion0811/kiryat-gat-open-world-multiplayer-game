@@ -19,7 +19,7 @@ export class Fx {
   constructor(ren, scene, cam, o) { // o: ao samples, vol steps, bloom, samples
     this.ren = ren; this.scene = scene; this.cam = cam; this.o = o; this.q = new FullScreenQuad(); this.blur = true; const depth = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: o.msaa, depthTexture: depth }); const half = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); this.a = half(); this.b = half(); this.ia = half(); this.ib = half();
-    const g = this.g = { tC: u(this.rt.texture), tD: u(depth), tA: u(null), tI: u(null), uGI: u(1), uP: u(new THREE.Matrix4()), uPI: u(new THREE.Matrix4()), uW: u(new THREE.Matrix4()), uPrev: u(new THREE.Matrix4()), uPx: u(new THREE.Vector2()), uS: u(null), uSM: u(new THREE.Matrix4()), uSun: U.sun, uSC: u(new THREE.Color()), uVol: u(0), uNear: u(6), uMB: u(0), uT: u(0), uNight: U.night, uAO: u(1), uDir: u(new THREE.Vector2()) };
+    const g = this.g = { tC: u(this.rt.texture), tD: u(depth), tA: u(null), tI: u(null), uGI: u(1), uGold: u(0), uSlow: u(0), uP: u(new THREE.Matrix4()), uPI: u(new THREE.Matrix4()), uW: u(new THREE.Matrix4()), uPrev: u(new THREE.Matrix4()), uPx: u(new THREE.Vector2()), uS: u(null), uSM: u(new THREE.Matrix4()), uSun: U.sun, uSC: u(new THREE.Color()), uVol: u(0), uNear: u(6), uMB: u(0), uT: u(0), uNight: U.night, uAO: u(1), uDir: u(new THREE.Vector2()) };
     const VP = 'uniform sampler2D tD;uniform mat4 uP,uPI;vec3 vpos(vec2 uv){vec4 p=uPI*vec4(vec3(uv,texture2D(tD,uv).r)*2.-1.,1.);return p.xyz/p.w;}';
     this.mA = mat(`${IGN}${VP}uniform sampler2DShadow uS;uniform mat4 uW,uSM;uniform vec2 uPx;uniform float uVol;varying vec2 vUv;
       void main(){ vec3 P=vpos(vUv); float z=-P.z,ao=0.,far=step(6000.,z),n=ign(gl_FragCoord.xy);
@@ -43,14 +43,14 @@ export class Fx {
     const SRC = 'uniform sampler2D tI;uniform float uGI;uniform sampler2D tC,tA;uniform vec3 uSC;uniform float uAO;vec3 src(vec2 uv){vec3 c=min(texture2D(tC,uv).rgb,vec3(60.));vec4 a=texture2D(tA,uv);float l=dot(c,vec3(.3,.59,.11));float o=mix(1.,a.r,uAO*mix(1.,.45,smoothstep(.2,1.4,l)));float m=max(c.r,max(c.g,c.b));vec3 alb=mix(vec3(.5),c/(m+.02),.6)*smoothstep(0.,.05,m)*.55;c+=texture2D(tI,uv).rgb*alb*uGI*step(a.b,5000.);return c*mix(vec3(o),vec3(1.),vec3(.10,.05,0.)*(1.-o))+uSC*a.g;}';
     this.mC = mat(SRC + 'varying vec2 vUv;void main(){gl_FragColor=vec4(src(vUv),1.);}', g);
     const F = this.mF = mat(`${IGN}${VP}${o.bloom ? 'uniform sampler2D tC;vec3 src(vec2 uv){return texture2D(tC,uv).rgb;}' : SRC}
-      uniform mat4 uW,uPrev;uniform float uNear,uMB,uT,uNight;varying vec2 vUv;
+      uniform mat4 uW,uPrev;uniform float uNear,uMB,uT,uNight,uGold,uSlow;varying vec2 vUv;
       void main(){ vec3 c=src(vUv);
         if(uMB>0.){ vec3 P=vpos(vUv); vec4 w=uPrev*(uW*vec4(P,1.)); vec2 v=(vUv-(w.xy/w.w*.5+.5))*uMB*smoothstep(uNear,uNear*1.7,-P.z); float l=length(v); v*=min(1.,.03/max(l,1e-5)); if(l>.0012){ float n=ign(gl_FragCoord.xy); for(int i=0;i<7;i++)c+=src(vUv+v*((float(i)+n)/7.-.5)); c/=8.; } }
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         vec3 g=clamp(gl_FragColor.rgb,0.,1.); float l=dot(g,vec3(.2126,.7152,.0722)); // grade: warm highlights, cool shadows, gentle S curve
-        g=mix(g,g*g*(3.-2.*g),.22); g*=mix(vec3(.965,.995,1.045),vec3(1.03,1.005,.955),smoothstep(.08,.8,l)); l=dot(g,vec3(.2126,.7152,.0722)); g=mix(vec3(l),g,mix(1.08,.96,uNight)); g=g*.985+.006;
+        g=mix(g,g*g*(3.-2.*g),.22); g*=mix(vec3(.965,.995,1.045),vec3(1.03,1.005,.955),smoothstep(.08,.8,l)); l=dot(g,vec3(.2126,.7152,.0722)); g=mix(vec3(l),g,mix(1.08,.96,uNight)); g=g*.985+.006; { float h=smoothstep(.25,.9,l); g=mix(g,g*mix(vec3(1.01,.995,1.),vec3(1.07,1.01,.88),h)+vec3(.012,.006,.004)*(1.-h),uGold); } if(uSlow>0.){ l=dot(g,vec3(.2126,.7152,.0722)); g=mix(g,mix(vec3(l),g,.55)*vec3(.95,1.,1.07),uSlow); vec2 e=vUv-.5; g*=1.-dot(e,e)*.9*uSlow; }
         vec2 q=vUv-.5; g*=1.-dot(q,q)*.42; g+=(fract(sin(dot(gl_FragCoord.xy+uT*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.016; gl_FragColor=vec4(g,1.); }`, g); F.toneMapped = true;
     if (o.bloom) { this.c = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); this.bl = new UnrealBloomPass(new THREE.Vector2(256, 256), .22, .6, .95); }
     this.prev = new THREE.Matrix4(); this.pp = new THREE.Vector3(1e9, 0, 0); this.vp = new THREE.Matrix4();
@@ -63,7 +63,7 @@ export class Fx {
     const cut = this.pp.distanceTo(cam.position) > 12; this.pp.copy(cam.position); g.uPrev.value.copy(cut ? this.vp : this.prev); this.prev.copy(this.vp); g.uMB.value = this.blur && !cut && dt > 0 ? Math.min(.9, .0085 / dt) : 0; g.uNear.value = near; g.uT.value = (g.uT.value + dt) % 10;
     const sh = sunLight.shadow, day = 1 - env.night, D = U.sun.value, map = sunLight.castShadow && sh.map?.depthTexture; g.uS.value = map || null; g.uSM.value.copy(sh.matrix); g.uVol.value = map && day > .05 ? 1 : 0;
     // forward scattering: strong when looking towards a low sun, faint at noon
-    _f.set(0, 0, -1).applyQuaternion(cam.quaternion); const c = Math.max(-1, Math.min(1, _f.dot(D))), k = .72, hg = (1 - k * k) / Math.pow(1 + k * k - 2 * k * c, 1.5), low = 1 - Math.min(1, Math.max(0, (D.y - .12) / .6)); g.uSC.value.copy(sunLight.color).multiplyScalar(day * (1 - env.cloud * .6) * (.010 + .030 * low + .05 * env.dust) * (.6 + hg * .55));
+    _f.set(0, 0, -1).applyQuaternion(cam.quaternion); const c = Math.max(-1, Math.min(1, _f.dot(D))), k = .72, hg = (1 - k * k) / Math.pow(1 + k * k - 2 * k * c, 1.5), low = 1 - Math.min(1, Math.max(0, (D.y - .12) / .6)); g.uSC.value.copy(sunLight.color).multiplyScalar(day * (1 - env.cloud * .6) * (.010 + .030 * low + .05 * env.dust) * (.6 + hg * .55) * (1 + env.goldK * 1.1)); g.uGold.value = env.goldK; g.uSlow.value = this.slow || 0;
     g.tC.value = this.rt.texture; this.pass(this.mI, this.ia); for (const [x, y, s, t] of [[1, 0, this.ia, this.ib], [0, 1, this.ib, this.ia]]) { g.tA.value = s.texture; g.uDir.value.set(x / s.width, y / s.height); this.pass(this.mJ, t); } g.tI.value = this.ia.texture; this.pass(this.mA, this.a); for (const [x, y, s, t] of [[1, 0, this.a, this.b], [0, 1, this.b, this.a]]) { g.tA.value = s.texture; g.uDir.value.set(x / s.width, y / s.height); this.pass(this.mB, t); } g.tA.value = this.a.texture; g.tC.value = this.rt.texture;
     if (this.bl) { this.pass(this.mC, this.c); this.bl.render(ren, null, this.c, dt, false); g.tC.value = this.c.texture; } this.pass(this.mF, null); ren.autoClear = clear; }
   dispose() { this.rt.depthTexture.dispose(); for (const r of [this.rt, this.a, this.b, this.ia, this.ib, this.c]) r?.dispose(); for (const m of [this.mA, this.mB, this.mI, this.mJ, this.mC, this.mF]) m.dispose(); this.bl?.dispose(); this.q.dispose(); }
