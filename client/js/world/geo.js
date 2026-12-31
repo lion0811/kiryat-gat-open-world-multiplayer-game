@@ -32,8 +32,12 @@ export async function loadGeo(progress) {
     const c = w.classes[e[2]], ow = !!e[3];
     return { i, a: e[0], b: e[1], cls: c[0], ow, name: e[4] < 0 ? '' : w.names[e[4]], el: !!(e[5] & 1), lift: !!(e[5] & 2), uc: !!(e[5] & 4), tu: !!(e[5] & 8), p, s, n, len: s[n - 1], hw: ow ? c[2] : c[1], lanes: ow ? c[4] : c[3], speed: c[5], drive: c[3] > 0 };
   });
-  geo.nodes = w.nodes.map((n, i) => ({ i, x: n[0], z: n[1], off: n[2] < .26 ? 0 : n[2], sig: n[3], e: [] }));
+  // the entrance roundabout with the ring lies on the ground; the bridge to Carmei Gat starts to climb only behind it
+  const lie = n => { const o = n[2] * Math.max(0, Math.min(1, (Math.hypot(n[0] + 386, n[1] + 867) - 34) / 70)); return o < .26 ? 0 : o; };
+  geo.nodes = w.nodes.map((n, i) => ({ i, x: n[0], z: n[1], off: lie(n), sig: n[3], e: [] }));
   for (const e of geo.edges) { geo.nodes[e.a].e.push(e); geo.nodes[e.b].e.push(e); }
+  // the ground map has no asphalt under those roads, so their own surface is laid just above the ground; `low` tells which ends join an ordinary road
+  for (const e of geo.edges) if (e.el && !e.lift && [e.a, e.b].some(i => w.nodes[i][2] > .25 && Math.hypot(w.nodes[i][0] + 386, w.nodes[i][1] + 867) < 104)) e.low = [w.nodes[e.a][2] < .26, w.nodes[e.b][2] < .26];
   geo.roadGrid = new Grid(48); geo.deckGrid = new Grid(48);
   for (const e of geo.edges) for (let k = 0; k < e.n - 1; k++) { const s = { e, k }; const h = e.hw + 1, ax = e.p[k * 2], az = e.p[k * 2 + 1], bx = e.p[k * 2 + 2], bz = e.p[k * 2 + 3];
     geo.roadGrid.add(Math.min(ax, bx) - h, Math.min(az, bz) - h, Math.max(ax, bx) + h, Math.max(az, bz) + h, s); if (e.el) geo.deckGrid.add(Math.min(ax, bx) - h, Math.min(az, bz) - h, Math.max(ax, bx) + h, Math.max(az, bz) + h, s); }
@@ -60,7 +64,7 @@ export function height(x, z) {
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
 export const smooth = t => t * t * (3 - 2 * t);
-export function deckOff(e, d) { const a = geo.nodes[e.a].off, b = geo.nodes[e.b].off; if (e.lift) return 6.2; return a + (b - a) * smooth(Math.max(0, Math.min(1, d / e.len))); }
+export function deckOff(e, d) { const a = geo.nodes[e.a].off, b = geo.nodes[e.b].off; if (e.lift) return Math.min(a + (6.2 - a) * smooth(Math.min(1, d / 75)), b + (6.2 - b) * smooth(Math.min(1, Math.max(0, e.len - d) / 75))); const o = a + (b - a) * smooth(Math.max(0, Math.min(1, d / e.len))); return e.low ? Math.max(o, .18 * Math.min(1, e.low[0] ? .3 + d / 2 : 1, e.low[1] ? .3 + Math.max(0, e.len - d) / 2 : 1)) : o; }
 export function pointAt(e, d, out = {}) { const { p, s, n } = e; d = Math.max(0, Math.min(e.len, d)); let k = 0; if (n > 6) { let lo = 0, hi = n - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (s[m] <= d) lo = m; else hi = m - 1; } k = lo; } else while (k < n - 2 && s[k + 1] < d) k++;
   const L = s[k + 1] - s[k] || 1, t = (d - s[k]) / L; out.dx = (p[k * 2 + 2] - p[k * 2]) / L; out.dz = (p[k * 2 + 3] - p[k * 2 + 1]) / L; out.x = p[k * 2] + out.dx * t * L; out.z = p[k * 2 + 1] + out.dz * t * L; return out; }
 // surface material under a point, exact (lazy 0.5 m raster of the ground triangles)
