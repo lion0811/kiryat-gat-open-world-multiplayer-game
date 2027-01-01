@@ -23,7 +23,7 @@ export function initPlaces() {
   for (const s of geo.signs) if (buildingAt(s[0] - Math.sin(s[2]) * .8, s[1] - Math.cos(s[2]) * .8) === geo.B[980]) s.gone = true;
   for (const i of [1164, 950]) { open(geo.B[i]); geo.B[i].full = true; } // a hut where the way down to BIG's car park begins; a second outline of the same building as 958
   mall(); big(); reisdor(); oldBig(); solomon(); fuel(); sportek(); padel(); playgrounds(); landmarks({ decor, paved, setH, open, text: (name, bg, fg) => { const b = { name, k: 'fuel:' + bg + fg }; boardList.push(b); return b; } });
-  geo.signs = geo.signs.filter(s => !s.gone); }
+  geo.signs = geo.signs.filter(s => !s.gone); geo.signs.push([827.8, 1164.3, -2.089, 9, 'קליע הנגב · ציוד ונשק', 'arms']); /* made up for the game: there is no such shop in the city */ }
 
 // ---------- Lev HaIr mall ----------
 function mall() {

@@ -1,5 +1,5 @@
 // Player profile, language, events and persistence.
-export const S = { name: '', look: { av: 0, top: null, bot: null, hair: null, acc: [] }, money: 800, xp: 0, hp: 100, stam: 100, inv: { falafel: 1, water: 1 }, cars: [], homes: [], home: null, done: {}, coll: [], seen: [], best: {}, stats: { drive: 0, walk: 0, jobs: 0, fines: 0 }, pos: null, set: { lang: '', q: '', vol: .7, sens: 1, radio: 0 } };
+export const S = { name: '', look: { av: 0, top: null, bot: null, hair: null, acc: [] }, money: 800, xp: 0, hp: 100, stam: 100, inv: { falafel: 1, water: 1 }, cars: [], homes: [], home: null, done: {}, coll: [], seen: [], best: {}, arms: { own: [], cur: 'fist', mag: {}, ammo: {} }, stats: { drive: 0, walk: 0, jobs: 0, fines: 0 }, pos: null, set: { lang: '', q: '', vol: .7, sens: 1, radio: 0 } };
 const H = {}; export const on = (k, f) => (H[k] ||= []).push(f); export const emit = (k, ...a) => (H[k] || []).forEach(f => f(...a));
 export const he = () => S.set.lang === 'he'; export const t = (h, e) => he() ? h : e;
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
