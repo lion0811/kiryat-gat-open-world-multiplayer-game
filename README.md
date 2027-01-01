@@ -9,19 +9,21 @@ Open-world multiplayer game on the real map of Kiryat Gat. three.js client with 
 Friends on the same network open `http://<your-ip>:8080`. For the internet, host it on any Node server behind HTTPS (HTTPS is also what lets browsers use the microphone for voice chat; players behind strict NATs may also need a TURN server, set in `client/js/net.js`). Saves and race scores are stored in `server/data/`.
 
 ## Layout
-- `client/js/world/` map data, ground, buildings, props, sky and weather; `venues.js` is the engine for places you can enter (floors, stairs, lifts, shops) and `places.js` builds them: Lev HaIr mall, BIG Carmei Gat with its car park, Reisdor, the old BIG, Beit Gavriel, I-Solomon, petrol stations, the Sportek, padel courts and playgrounds; `landmarks.js` holds civic buildings modelled after photos
+- `client/js/world/` map data, ground, buildings, props, sky and weather; `venues.js` is the engine for places you can enter (floors, stairs, lifts, shops) and `places.js` builds them: Lev HaIr mall, BIG Carmei Gat with its car park, Reisdor, the old BIG, Beit Gavriel, I-Solomon, petrol stations, the Sportek, padel courts and playgrounds; `roads.js` adds humps, traffic signs and give-way marks, `fill.js` the fields and plots; `landmarks.js` holds civic buildings modelled after photos
 - `client/js/` cars, vehicle (physics), traffic, peds, people, player, ragdoll (falling bodies), pose and combat (blows, weapons), law (five stars, lines of sight), missions, content (all story text), net, remote, ui, map, audio
 - `server/server.js` static host, rooms, sync, saves, scores
-- `tools/` map compiler (`build_world.py`, then `build_campus.py` and `build_parks.py`: Overture Maps -> `client/data`), `parking.py` (fewer parked cars, none in a lane), `anims.mjs` (motion clips from the Rocketbox FBX files), texture and character conversion, `tools/dev` browser tests
+- `tools/` map compiler (`build_world.py`, then `build_campus.py` and `build_parks.py`: Overture Maps -> `client/data`), `fill.py` (fields and city plots), `parking.py` (fewer parked cars, none in a lane), `anims.mjs` (motion clips from the Rocketbox FBX files), texture and character conversion, `tools/dev` browser tests
 
 Positions are client-authoritative: fine among friends, not cheat-proof.
 
 The city is shared: each player simulates the traffic, police, pedestrians and left-behind cars near them, and `client/js/share.js` shows those to everyone else, so friends see and can hit or take the same cars.
 
 ## Tests
-`npm test` runs the two-player test. Run any other with `node tools/dev/play.mjs $PWD/tools/dev/test-<name>.mjs` (needs Playwright with Chromium): shared-city, coop-chase, events, reverse, fx (image effects), city (schools, shops, memory), venues (walking through the malls, lifts, stairs, underground parking), crowd, rigs (suspension, crashes, puddles, traffic paths, slow motion), jobs, missions, races, police, combat (blows, weapons, stars), roundabouts, save, chat, voice, input-ui, room (the claude.ai build).
+`npm test` runs the two-player test. Run any other with `node tools/dev/play.mjs $PWD/tools/dev/test-<name>.mjs` (needs Playwright with Chromium): shared-city, coop-chase, events, reverse, fx (image effects), city (schools, shops, memory), venues (walking through the malls, lifts, stairs, underground parking), crowd, rigs (suspension, crashes, puddles, traffic paths, slow motion), jobs, missions, races, police, combat (blows, weapons, stars), roundabouts, roads (humps, signs), chapter1 to chapter5 (the long story), save, chat, voice, input-ui, room (the claude.ai build).
 
 ## Data accuracy
+Speed humps and the position of most traffic signs follow the road rules, not a survey. Which crop grows in a field is guessed from the colour of a satellite picture, and the gardens, fenced plots and recycling corners on free city ground are invented.
+
 The weapon shop and every gang are made up; there is no such shop in the city.
 
 Streets, building outlines, stops, places and names come from open map data. Only about 39 buildings have a recorded floor count; other heights, and all facades, colours, shop interiors, school fences and gates, trees and street furniture along roads, are estimated. The layouts inside the malls, which shop is on which floor, the positions of the Sportek equipment and padel courts, and many playgrounds are estimated too. Shops whose real name is not known carry a general name such as "shoes".

@@ -1,5 +1,5 @@
 // Loads the compiled city and answers spatial questions: height, surface, walls, roads.
-import { slabAt, at } from './venues.js'; import { initPlaces, isPaved } from './places.js'; import { initCampus } from './campus.js';
+import { slabAt, at } from './venues.js'; import { initPlaces, isPaved } from './places.js'; import { initCampus } from './campus.js'; import { planRoads, humpAt } from './roads.js'; import { findRings } from '../traffic.js';
 export const BASE = 110;            // metres above sea level mapped to y=0
 export const CURB = 0.14;
 export const geo = { ready: false };
@@ -58,7 +58,7 @@ export async function loadGeo(progress) {
   });
   geo.chunkIndex = new Map(w.chunks.map(c => [c[0] + ',' + c[1], c]));
   initCampus(); geo.plats = new Grid(16); initPlaces(); geo.posts = new Grid(HASH); // lamps, trunks: [x,z,r]
-  for (const k of ['h', 'chunks', 'buildings']) delete geo[k]; geo.hx = w.h.x0; geo.hz = w.h.z0; geo.hnx = w.h.nx; geo.hnz = w.h.nz;
+  for (const k of ['h', 'chunks', 'buildings']) delete geo[k]; geo.rings = findRings(); planRoads(); geo.hx = w.h.x0; geo.hz = w.h.z0; geo.hnx = w.h.nx; geo.hnz = w.h.nz;
   geo.ready = true; return geo;
 }
 let hx, hz, hnx, hnz, H;
@@ -94,7 +94,7 @@ export function nearestRoad(x, z, r = 30, f = e => e.drive) { let best = null, b
 // walkable / drivable height given the current height (so you can be on or under a bridge)
 const _sf = { y: 0, m: 0 };
 export function floor(x, z, yRef = 1e9) {
-  const m = surface(x, z); let y = height(x, z) - (m === 1 ? CURB : 0); _sf.m = m;
+  const m = surface(x, z); let y = height(x, z) - (m === 1 ? CURB - humpAt(x, z) : 0); _sf.m = m;
   const sy = slabAt(x, z, yRef); if (sy > -1e8 && (sy > y || at.hole || yRef < y - 1.1)) { _sf.y = sy; _sf.m = 1; return _sf; } if (at.hole && yRef < 1e8) y -= 12;
   const dk = geo.deckGrid.at(x, z);
   if (dk) for (const s of dk) { const e = s.e, k = s.k * 2, p = e.p, ax = p[k], az = p[k + 1], dx = p[k + 2] - ax, dz = p[k + 3] - az, L = Math.sqrt(dx * dx + dz * dz) || 1, t = ((x - ax) * dx + (z - az) * dz) / L; if (t < -1.5 || t > L + 1.5) continue; const o = Math.abs((x - ax) * dz - (z - az) * dx) / L; if (o > e.hw + .2) continue;
