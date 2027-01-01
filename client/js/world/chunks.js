@@ -3,7 +3,7 @@ import { drawShop, tradeOf } from './signs.js'; import { kitbashRoof } from './k
 import { geo, height, chunkArrays, deckOff, pointAt, floor, CURB, rng, inside, buildingAt } from './geo.js';
 import { groundMaterial, facadeMaterial, U, HOLE } from './materials.js';
 import { Kit, hex, vcMat } from './kit.js';
-export const chunks = new Map(); let scene, matG, matF, matMark, matCurb, matProp, atlases = {}, byChunk, opt = { view: 1500, detail: 330 };
+export const chunks = new Map(); let scene, matG, matF, matMark, matCurb, matProp, atlases = {}, byChunk, opt = { view: 1500, detail: 330, fine: 112 };
 export const chunkOpt = opt;
 const RED = hex('#b3342b'), BLUE = hex('#2b5fa8'), WHITE = hex('#e9e6df'), GREY = hex('#a9a59b'), YEL = hex('#e8b51f');
 export function initChunks(sc) {
@@ -33,10 +33,10 @@ export function updateChunks(px, pz, budget = 6) {
   if (k !== cur) { cur = k; const R = Math.ceil(opt.view / 256); queue = []; for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const id = (cx + i) + ',' + (cz + j), d = Math.hypot(i, j); if (d <= R + .3 && geo.chunkIndex.has(id) && !chunks.has(id)) queue.push([d, id]); } queue.sort((a, b) => b[0] - a[0]);
     for (const [id, c] of chunks) if (Math.hypot(c.cx - cx, c.cz - cz) > R + 1.5) { drop(c); chunks.delete(id); } }
   const t = performance.now(); while (queue.length && performance.now() - t < budget) { const id = queue.pop()[1]; if (!chunks.has(id)) chunks.set(id, make(id)); }
-  if (performance.now() - t < budget) for (const c of chunks.values()) { const dx = Math.max(0, Math.abs(px - c.x - 128) - 128), dz = Math.max(0, Math.abs(pz - c.z - 128) - 128), d = Math.hypot(dx, dz); if (c.det) c.det.visible = d < opt.detail; if (!c.det && d < opt.detail) { c.det = detail(c); c.g.add(c.det); if (performance.now() - t > budget) break; } }
+  if (performance.now() - t < budget) for (const c of chunks.values()) { const dx = Math.max(0, Math.abs(px - c.x - 128) - 128), dz = Math.max(0, Math.abs(pz - c.z - 128) - 128), d = Math.hypot(dx, dz); if (c.det) { c.det.visible = d < opt.detail; if (d < opt.detail) for (const q of c.det.userData.fine || []) { const e = Math.hypot(q[1] - px, q[2] - pz); q[0].visible = e < opt.fine; q[0].castShadow = e < 48; } } if (!c.det && d < opt.detail) { c.det = detail(c); c.g.add(c.det); if (performance.now() - t > budget) break; } }
   return queue.length;
 }
-export function setView(v, d) { opt.view = v; opt.detail = d; cur = ''; }
+export function setView(v, d) { opt.view = v; opt.detail = d; opt.fine = d * .34; cur = ''; }
 function drop(c) { scene.remove(c.g); c.g.traverse(o => o.geometry?.dispose()); }
 function mesh(g, m, cast, recv = true) { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = recv; o.matrixAutoUpdate = false; return o; }
 class FB { constructor() { this.p = []; this.n = []; this.u = []; this.b = []; this.i = []; }
@@ -86,7 +86,7 @@ function detail(c) {
   for (const d of D?.d || []) if (!d.far) drawDecor(d, kit, f, plate);
   for (const [l, i] of D?.l || []) lot(l, kit, f, i);
   for (const e of D?.c || []) { const pl = (...a) => plate(atlases.board, ...a); campus(kit, f, pl, e); facadeSign(kit, pl, e); }
-  if (kit.i.length) g.add(mesh(kit.build(), matProp, true)); flush(g); if (f.i.length) g.add(mesh(f.build(), matF, true)); g.matrixAutoUpdate = false; return g;
+  if (kit.i.length) { g.userData.fine = kit.fine().map(([x, z, K]) => { const o = mesh(K.build(), matProp, true); o.visible = false; g.add(o); return [o, x, z]; }); if (kit.i.length) g.add(mesh(kit.build(), matProp, true)); } flush(g); if (f.i.length) g.add(mesh(f.build(), matF, true)); g.matrixAutoUpdate = false; return g;
 }
 function tank(f, x, y, z, s) { const o = f.p.length / 3, n = 8; for (const e of [-.62, .62]) for (let k = 0; k < n; k++) { const a = k / n * 6.283; f.v(x + e, y + Math.sin(a) * .27, z + Math.cos(a) * .27, 0, Math.sin(a), Math.cos(a), 0, 0, 21, s, 1, 1); } for (let k = 0; k < n; k++) { const l = (k + 1) % n; f.q(o + k, o + n + k, o + n + l, o + l); } for (let k = 1; k < n - 1; k++) { f.i.push(o, o + k, o + k + 1, o + n, o + n + k + 1, o + n + k); } }
 // ribbon quads draped on the road or deck
