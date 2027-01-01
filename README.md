@@ -31,6 +31,6 @@ The city library, Yad Labanim, the Tnufa centre, the culture hall, Beit Pollak, 
 ## Licences
 The game code is MIT licensed, see `LICENSE`. That does not cover the third-party data and assets below, which keep their own licences.
 
-Map: (c) OpenStreetMap contributors (ODbL) via Overture Maps Foundation; some building outlines Microsoft ML Buildings (ODbL). Imagery: contains modified Copernicus Sentinel data 2026. Elevation: Terrain Tiles (AWS Open Data). Characters: Microsoft Rocketbox (MIT). three.js (MIT). Fonts: Karantina, Assistant (OFL).
+Map: (c) OpenStreetMap contributors (ODbL) via Overture Maps Foundation; some building outlines Microsoft ML Buildings (ODbL). Imagery: contains modified Copernicus Sentinel data 2026. Elevation: Terrain Tiles (AWS Open Data). Characters: Microsoft Rocketbox (MIT). three.js (MIT). Scanned walls, roof tiles, bark and leaves: Poly Haven (CC0), prepared by `tools/scans.py`. Fonts: Karantina, Assistant (OFL).
 
 Full licence texts for the bundled characters, fonts and three.js are in `client/licenses/`.

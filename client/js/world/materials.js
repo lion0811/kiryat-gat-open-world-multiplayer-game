@@ -1,6 +1,8 @@
 // Shared shaders: ground splatting and procedural facades (windows, shutters, stone, shopfronts, night lights).
-import { retry } from './geo.js'; import * as THREE from 'three';
-export const U = { night: { value: 0 }, wet: { value: 0 }, time: { value: 0 }, sun: { value: new THREE.Vector3(0, 1, 0) }, sat: { value: null }, satBox: { value: new THREE.Vector4() }, gc: { value: null }, gn: { value: null }, rt: { value: null }, rm: { value: new THREE.Matrix4() }, ra: { value: 0 }, pom: { value: 0 }, pm: { value: null }, pl: { value: 0 }, rain: { value: 0 }, gold: { value: 0 }, rh: { value: 0 } };
+import { retry } from './geo.js'; import { small } from '../view.js'; import * as THREE from 'three';
+export const U = { night: { value: 0 }, wet: { value: 0 }, time: { value: 0 }, sun: { value: new THREE.Vector3(0, 1, 0) }, sat: { value: null }, satBox: { value: new THREE.Vector4() }, gc: { value: null }, gn: { value: null }, rt: { value: null }, rm: { value: new THREE.Matrix4() }, ra: { value: 0 }, pom: { value: 0 }, pm: { value: null }, pl: { value: 0 }, rain: { value: 0 }, gold: { value: 0 }, rh: { value: 0 }, wc: { value: null }, wn: { value: null } };
+/** Twigs made of scanned leaves, by kind of tree. */
+export const LEAVES = {};
 // Subsurface light: thin leaves glow when lit from behind, skin wraps light softly past the terminator.
 export const sss = (s, body) => { const k = '#include <lights_physical_pars_fragment>'; s.fragmentShader = s.fragmentShader.replace(k, k + `\nvoid RE_Direct_SSS(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){ RE_Direct_Physical(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); vec3 L=directLight.direction,N=geometryNormal,V=geometryViewDir; float nl=dot(N,L); vec3 A=material.diffuseColor; ${body} }\n#undef RE_Direct\n#define RE_Direct RE_Direct_SSS`); };
 export const LEAF = 'float b=pow(saturate(dot(V,-normalize(L+N*.35))),3.)*1.5+.34*saturate(.35-nl); reflectedLight.directDiffuse+=directLight.color*A*vec3(1.15,1.30,.42)*b*RECIPROCAL_PI;';
@@ -17,7 +19,11 @@ const pmAt = (u, v) => { const x = (u - Math.floor(u)) * PN - .5, y = (v - Math.
 export function puddleAt(x, z, id) { const k = id === 1 || id === 2 || id === 7 || id === 8 ? 0 : id === 9 || id === 15 ? .07 : 1, l = U.pl.value; if (k === 1 || l < .03) return 0; const m = pmAt(x / 47, z / 47) * .7 + pmAt(x / 131 + .3, z / 131 + .3) * .3, th = .93 - l * .31 + k; return Math.max(0, Math.min(1, (m - th) / .05)); }
 // Displacement heights: smoothed brightness, stretched per layer (joints and cracks are dark, stones are bright).
 function lift(d, n) { const N = 512, o = new Uint8Array(N * N * n); for (let l = 0; l < n; l++) { const b = l * N * N, a = new Float32Array(N * N); let m = 0, v = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const k = (b + ((y + j) & 511) * N + ((x + i) & 511)) * 4; s += d[k] + d[k + 1] * 2 + d[k + 2]; } a[y * N + x] = s /= 16; m += s; v += s * s; } m /= N * N; const sd = Math.sqrt(v / (N * N) - m * m) || 1; for (let i = 0; i < N * N; i++) o[b + i] = Math.max(0, Math.min(255, 150 + (a[i] - m) / sd * 52)); } return o; }
+// Scanned walls, tiles and bark (Poly Haven, CC0). Colours are levelled to an average of .5, so a shader multiplies by twice the sample.
+async function loadWalls(renderer) { const load = async (u, srgb) => { const im = await retry(() => new THREE.ImageLoader().loadAsync(u)), N = small ? 256 : 512, n = im.height / im.width, c = document.createElement('canvas'); c.width = N; c.height = N * n; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, N, N * n); const t = new THREE.DataArrayTexture(new Uint8Array(g.getImageData(0, 0, N, N * n).data.buffer), N, N, n); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; };
+  const leaf = async k => { LEAVES[k] = await retry(() => new THREE.ImageLoader().loadAsync(`assets/leaf_${k}.webp`)); }; await Promise.all([load('assets/walls_c.webp', true).then(t => U.wc.value = t), load('assets/walls_n.webp').then(t => U.wn.value = t), ...[0, 3, 4, 5, 6].map(leaf)]); }
 export async function loadGroundTextures(renderer) {
+  await loadWalls(renderer);
   const load = async (u, srgb) => { const im = await retry(() => new THREE.ImageLoader().loadAsync(u)); const n = im.height / 512, c = document.createElement('canvas'); c.width = 512; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
     const d = g.getImageData(0, 0, 512, im.height).data; if (srgb) lum = lift(d, n); else for (let i = 0; i < lum.length; i++) d[i * 4 + 3] = lum[i]; const t = new THREE.DataArrayTexture(new Uint8Array(d.buffer), 512, 512, n); t.format = THREE.RGBAFormat; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; };
   let lum; U.gc.value = await load('assets/ground_c.webp', true); U.gn.value = await load('assets/ground_n.webp', false);
@@ -71,9 +77,9 @@ export function groundMaterial(far = false) {
 export function facadeMaterial() {
   const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uNight: U.night, uWet: U.wet, uT: U.time, uSun: U.sun });
+    Object.assign(s.uniforms, { uNight: U.night, uWet: U.wet, uT: U.time, uSun: U.sun, uWC: U.wc, uWN: U.wn });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 wuv;attribute vec4 bd;varying vec2 vF;flat varying vec4 vB;varying vec3 vWP;varying vec3 vWN;`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvF=wuv;vB=bd;vWP=position;vWN=normal;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uNight,uWet,uT;uniform vec3 uSun;varying vec2 vF;flat varying vec4 vB;varying vec3 vWP;varying vec3 vWN;${NOISE}
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uNight,uWet,uT;uniform vec3 uSun;uniform mediump sampler2DArray uWC,uWN;varying vec2 vF;flat varying vec4 vB;varying vec3 vWP;varying vec3 vWN;${NOISE}
       float fR;vec3 fE;vec3 fN;float fM;
       float bx(vec2 p,vec2 c,vec2 h,vec2 w){vec2 d=abs(p-c)-h;vec2 a=1.-smoothstep(-w,w,d);return a.x*a.y;}
       vec3 pal(float s){ float k=floor(s*8.); return k<1.?vec3(.89,.87,.83):k<2.?vec3(.85,.80,.71):k<3.?vec3(.80,.77,.72):k<4.?vec3(.87,.81,.69):k<5.?vec3(.77,.755,.73):k<6.?vec3(.84,.755,.68):k<7.?vec3(.91,.895,.87):vec3(.77,.69,.59);}
@@ -84,7 +90,7 @@ export function facadeMaterial() {
         if(t==ty)c=d.y<0.?(shop>.5?vec3(.62,.6,.57):vec3(.55,.42,.30)):c*1.08; else { vec2 w=t==tz?h.xy:vec2(h.z,h.y); if(shop>.5){ vec2 g=vec2(w.x*2.6,(w.y+R.y)*2.6); vec2 f=fract(g); float on=step(w.y,R.y*.45); vec3 pc=.35+.6*vec3(hs(floor(g)+s),hs(floor(g)+s+4.),hs(floor(g)+s+8.)); c=mix(c,mix(vec3(.25),pc,step(.12,f.y)*step(.08,f.x)),on*.8);} else { float cb=step(hs(vec2(floor(w.x*.9),s)),.45)*step(w.y,.35); c=mix(c,vec3(.36,.27,.2),cb*.8); float pic=bx(vec2(fract(w.x*.6)-.5,w.y-.25),vec2(0),vec2(.18,.2),vec2(.02)); c=mix(c,vec3(.3,.38,.42),pic*step(.5,hs(vec2(floor(w.x*.6),s+2.)))); } c*=t==tz?.92:.78; }
         return c*(1.-.45*clamp(h.z/D,0.,1.)); }`)
       .replace('#include <map_fragment>', `
-      float T=floor(vB.x+.5),sd=vB.y+.0003,Hh=vB.z,L=vB.w; vec2 q=vF; vec2 fw=max(fwidth(q),vec2(.002)); fR=.9;fE=vec3(0);fN=vec3(0);fM=0.; vec3 col; float grime=vn(vWP.xz*.35+vWP.y*.2);
+      float T=floor(vB.x+.5),sd=vB.y+.0003,Hh=vB.z,L=vB.w; vec2 q=vF; vec2 fw=max(fwidth(q),vec2(.002)); fR=.9;fE=vec3(0);fN=vec3(0);fM=0.; vec3 col; vec2 qx=dFdx(q),qy=dFdy(q); float win=0.,frame=0.,rev=0.; float wl=-1.,wz=1.,wk=1.,wb=.5; float grime=vn(vWP.xz*.35+vWP.y*.2);
       float up=abs(vWN.y); bool kg=vWP.z<-1200.;
       if(T>=20.){ // detail parts
         if(T<21.){col=(kg?vec3(.76,.76,.74):pal(sd))*(.9+.12*grime);} else if(T<22.){col=vec3(.9);fR=.4;} else if(T<23.){vec2 pg=abs(q); float edge=max(step(.91,pg.x),step(.51,pg.y)); float tb=step(.86,fract(q.x*8.)); col=mix(vec3(.05,.07,.13)*(1.+.7*tb),vec3(.7),edge);fR=mix(.1,.5,edge);fM=.35;} else if(T<24.){col=vec3(.42,.52,.55);fR=.08;} else if(T<25.){col=vec3(.12);fR=.6;} else if(T<26.){col=vec3(.72,.72,.7);fR=.6;} else if(T<27.){col=vec3(.62,.6,.56)*(.8+.3*grime);} else if(T<28.){col=vec3(.4,.28,.16);fR=.8;}
@@ -101,7 +107,7 @@ export function facadeMaterial() {
         else { col=vec3(.86,.855,.83)*(.92+.1*grime); fR=.5; float r=length(q-vec2(.1,0.)); if(up<.5&&vB.w>.5){ float ring=.5+.5*step(.4,fract(r*22.)); col=mix(col,vec3(.16)*mix(.8,ring*1.3,1.-smoothstep(.01,.04,fw.x)),1.-smoothstep(.24,.255,r)); } }
       } else if(up>.35){
         if(T<.5&&up<.985){ // clay tiles
-          float a=fract(q.x*4.2),b=fract(q.y*2.9); float fade=1.-smoothstep(.12,.4,max(fw.x*4.2,fw.y*2.9)); col=mix(vec3(.46,.24,.17),vec3(.60,.34,.24),hs(floor(vec2(q.x*4.2,q.y*2.9)))*fade+.5*(1.-fade)); col*=mix(1.,(.62+.5*sin(a*3.1416))*(.75+.25*smoothstep(0.,.2,b)),fade); col*=.85+.25*grime; }
+          col=vec3(.60,.36,.27); wl=3.; wz=2.6; wb=.9; col*=.85+.25*grime; }
         else if(T==3.||T==8.){float r=fract(vWP.x*.9);col=vec3(.66,.67,.67)*(.93+.07*smoothstep(.0,.15,r))*(.85+.25*grime);fR=.55;}
         else { float fz=1.-smoothstep(.1,.5,max(fw.x,fw.y)); float n3=vn(vWP.xz*1.7)*.5+vn(vWP.xz*5.)*.3+vn(vWP.xz*.5)*.4; float sm=smoothstep(.0,.05,abs(fract(q.x+.2*vn(q*.6))-.5)); col=mix(vec3(.66,.64,.60),vec3(.80,.79,.77),step(.45,fract(sd*3.3)))*(.70+.38*n3)*mix(1.,mix(.78,1.,sm),fz); float pud=smoothstep(.62,.8,vn(vWP.xz*.23+sd*40.)); col*=1.-.28*pud; }
       } else {
@@ -112,12 +118,12 @@ export function facadeMaterial() {
         col=base*(.90+.07*grime+.07*n4+.05*(n2-.5)*near);
         bool stone=T==5.||T==7.||(T==1.||T==2.)&&mod(S,8.)>4.5||T==0.&&mod(S,6.)<.5; if(T==3.||T==8.)stone=false; if(kg&&T==2.)stone=mod(S,4.)<2.5;
         vec3 ac=acc(sd); bool big=T==1.||T==2.;
-        if(stone){ vec2 sz=T==2.?vec2(.9,.45):vec2(.5,.27); vec2 b=vec2(q.x/sz.x+mod(floor(q.y/sz.y),2.)*.5,q.y/sz.y); vec2 f=fract(b); vec2 fb=floor(b); float jn=smoothstep(0.,.02,f.x)*smoothstep(0.,.035,f.y); vec3 sc=mod(S,3.)<1.?vec3(.86,.79,.67):mod(S,3.)<2.?vec3(.87,.84,.78):vec3(.82,.75,.65); col=sc*(.93+.12*mix(.5,hs(fb),near)+.06*(n2-.5)*near)*(.95+.08*n4); col=mix(col,col*vec3(1.05,.93,.8),step(.86,hs(fb+9.))*near*.5); col*=mix(1.,mix(.70,1.,jn),near); fN.xy=(vec2(hs(fb+3.),hs(fb+5.))-.5)*.10*near; }
-        else { fN.xy=(vec2(vn(q*17.),vn(q*17.+31.))-.5)*.16*near; }
+        if(stone){ vec3 sc=mod(S,3.)<1.?vec3(.86,.79,.67):mod(S,3.)<2.?vec3(.87,.84,.78):vec3(.82,.75,.65); col=sc*(.97+.08*n4); wl=2.; wz=T==2.?2.1:1.4; wb=.8; }
+        else if(T!=3.&&T!=8.){ wl=mod(S,3.)<1.?7.:0.; wz=wl>5.?1.1:1.8; wk=.9; wb=.75; }
         // weathering: splash zone, rain streaks from the parapet, soot under slabs
         if(kg&&T==2.&&!stone) col=vec3(.87,.87,.86)*(.95+.06*n2); // Carmei Gat after photos: cream stone or white, with tall grey strips
         col*=1.-.20*smoothstep(1.1,0.,q.y)*(.4+n1); float streak=smoothstep(.52,.9,vn(vec2(q.x*2.6+sd*30.,q.y*.09))); col*=1.-.10*streak*smoothstep(Hh-6.,Hh,q.y)*(T==2.?.3:1.)*(.4+fract(sd*9.7)); col*=1.-.035*smoothstep(.45,.9,vn(vec2(q.x*4.,q.y*.2+sd*9.)));
-        float win=0.,frame=0.,rev=0.,glz=1.,shopT=0.,dep=.16; vec2 cell=vec2(0),lp=vec2(0),hw=vec2(1),R=vec2(1.6,1.35);
+        win=0.;frame=0.;rev=0.;float shopT=0.,dep=.16; vec2 cell=vec2(0),lp=vec2(0),hw=vec2(1),R=vec2(1.6,1.35);
         if(T<=2.||T==5.||T==7.){
           float fh=3.05, cw=T==0.?3.6:T==2.?3.1:T==5.?2.6:3.3; float nn=max(1.,floor((L-.6)/cw)); cw=(L-.6)/nn; float cx=(q.x-.3)/cw; float c=floor(cx), fl=floor(q.y/fh); vec2 p=vec2((fract(cx)-.5)*cw,q.y-fl*fh); cell=vec2(c,fl);
           float r=hs(vec2(c,0.)+floor(sd*97.)+3.1), kind=hs(vec2(S,c)); float per=T==2.?2.+mod(S,2.):2.+mod(S,3.), ph=mod(floor(S/4.),per);
@@ -168,7 +174,9 @@ export function facadeMaterial() {
         frame=clamp(frame,0.,1.); col=mix(col,mod(S,5.)<4.?vec3(.86,.86,.85):vec3(.28,.27,.26),frame*.95); fR=mix(fR,.45,frame); fM*=1.-frame; fE*=1.-frame;
         col*=1.-.16*exp(-max(q.y,0.)*1.6);
       }
-      diffuseColor.rgb=pow(col*vec3(1.02,.995,.95),vec3(1.75))*(1.-uWet*.18);
+      vec3 wt=vec3(1.); if(wl>=0.){ float un=up>.35?1.:clamp(1.-win-frame-rev*.5,0.,1.); vec2 k=vec2(1.,-1.)/wz; vec3 a=textureGrad(uWC,vec3(q*k+sd*7.,wl),qx*k,qy*k).rgb*2.; vec4 b=textureGrad(uWN,vec3(q*k+sd*7.,wl),qx*k,qy*k); if(wl!=3.)a*=mix(vec3(1.),textureGrad(uWC,vec3(q*k*.23+sd*3.,1.),qx*k*.23,qy*k*.23).rgb*2.,.55);
+        wt=mix(vec3(1.),a,wk*un); fN.xy+=(b.xy*2.-1.)*wb*un; fR=mix(fR,clamp(b.z*1.1,.55,1.),un*.7); }
+      diffuseColor.rgb=pow(col*vec3(1.02,.995,.95),vec3(1.75))*wt*(1.-uWet*.18); diffuseColor.rgb=min(diffuseColor.rgb,vec3(.74,.73,.71));
       fE=pow(fE,vec3(1.3));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=fR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=fM;')
       .replace('#include <normal_fragment_maps>', 'if(fN.x!=0.||fN.y!=0.)normal=normalize(normal+(viewMatrix*vec4(normalize(vec3(-vWN.z,1e-4,vWN.x))*fN.x+vec3(0.,1.,0.)*fN.y,0.)).xyz);')
