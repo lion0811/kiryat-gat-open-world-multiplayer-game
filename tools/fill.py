@@ -67,13 +67,14 @@ def face(x,z):
     dx,dz=rp[:,2]-rp[:,0],rp[:,3]-rp[:,1]; t=np.clip(((x-rp[:,0])*dx+(z-rp[:,1])*dz)/(dx*dx+dz*dz+1e-9),0,1); X,Z=rp[:,0]+dx*t,rp[:,1]+dz*t; i=np.argmin((X-x)**2+(Z-z)**2); return math.atan2(X[i]-x,Z[i]-z)
 while True:
     y,x=np.unravel_index(q.argmax(),q.shape); v=q[y,x]
-    if v<3: break
-    s=int(v+1); q[max(0,y-s):y+s+1,max(0,x-s):x+s+1]=0
+    if v<2: break
+    s=int(v+(2 if v<4 else 1)); q[max(0,y-s):y+s+1,max(0,x-s):x+s+1]=0
     if near(y,x,32)<9: continue
     X,Z=x*R+X0+2,y*R+Z0+2; rr=min(26,v*R-1); c=sat[max(0,y-1):y+2,max(0,x-1):x+2].mean((0,1)); m=int(g[y,x]); lum_=c.mean()
-    kind=1 if m==9 or (lum_>150 and m!=3 and rr>=11) else 0
-    if kind==0: u=rn.rand(); kind=0 if rr>=11 or u<.5 else 2 if u<.66 else 3 if u<.84 else 4
+    kind=1 if m==9 or (lum_>165 and m!=3 and rr>=15) else 0
+    if kind==0: u=rn.rand(); kind=0 if rr>=15 or u<.55 else 2 if u<.66 else 3 if u<.84 else 4
+    if rr<9 and rn.rand()<.45: continue
     lots.append([kind,round(X,1),round(Z,1),round(face(X,Z),2),round(rr,1)])
-w['lots']=lots; json.dump(w,open(P,'w'),ensure_ascii=False,separators=(',',':'))
+w['lots']=[[int(l[0]),*map(float,l[1:])] for l in lots]; json.dump(w,open(P,'w'),ensure_ascii=False,separators=(',',':'))
 import collections
 print('fields',collections.Counter(c[0] for c in comps),'cells',{i:int((k==i).sum()) for i in range(6)},'lots',collections.Counter(l[0] for l in lots),len(rle))
