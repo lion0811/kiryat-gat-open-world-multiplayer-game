@@ -48,6 +48,7 @@ export async function loadGeo(progress) {
     let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9; const o = rings[0];
     for (let k = 0; k < o.length; k += 2) { x0 = Math.min(x0, o[k]); x1 = Math.max(x1, o[k]); z0 = Math.min(z0, o[k + 1]); z1 = Math.max(z1, o[k + 1]); const y = height(o[k], o[k + 1]); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const B = { i, t: b[0] === 1 && z1 < -1200 ? 2 : b[0], /* Carmei Gat was built from 2016 on: modern flats */ h: b[1] / 10, seed: b[2], roof: b[3], rings, x0, z0, x1, z1, y0, y1, top: y1 + b[1] / 10 };
+    if (B.t === 8) { if (INTEL[i] === undefined) { B.t = 3; B.h = 9 + B.seed % 5; } else { B.seed = B.seed & 254 | INTEL[i]; B.h = INTEL[i] ? 27 : 23; } B.top = y1 + B.h; } // only the chip plants are that tall
     for (const r of rings) { const n = r.length / 2; for (let k = 0; k < n; k++) { const l = (k + 1) % n; const s = [r[k * 2], r[k * 2 + 1], r[l * 2], r[l * 2 + 1], B]; geo.walls.add(s[0], s[1], s[2], s[3], s); } }
     geo.bGrid.add(x0, z0, x1, z1, B); return B;
   });
@@ -64,6 +65,7 @@ export function height(x, z) {
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
 export const smooth = t => t * t * (3 - 2 * t);
+const INTEL = { 7755: 1, 7812: 1, 7809: 0, 7854: 0 }; // outlines of the Intel site: 1 grey production hall, 0 white offices
 export function deckOff(e, d) { const a = geo.nodes[e.a].off, b = geo.nodes[e.b].off; if (e.lift) return Math.min(a + (6.2 - a) * smooth(Math.min(1, d / 75)), b + (6.2 - b) * smooth(Math.min(1, Math.max(0, e.len - d) / 75))); const o = a + (b - a) * smooth(Math.max(0, Math.min(1, d / e.len))); return e.low ? Math.max(o, .18 * Math.min(1, e.low[0] ? .3 + d / 2 : 1, e.low[1] ? .3 + Math.max(0, e.len - d) / 2 : 1)) : o; }
 export function pointAt(e, d, out = {}) { const { p, s, n } = e; d = Math.max(0, Math.min(e.len, d)); let k = 0; if (n > 6) { let lo = 0, hi = n - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (s[m] <= d) lo = m; else hi = m - 1; } k = lo; } else while (k < n - 2 && s[k + 1] < d) k++;
   const L = s[k + 1] - s[k] || 1, t = (d - s[k]) / L; out.dx = (p[k * 2 + 2] - p[k * 2]) / L; out.dz = (p[k * 2 + 3] - p[k * 2 + 1]) / L; out.x = p[k * 2] + out.dx * t * L; out.z = p[k * 2 + 1] + out.dz * t * L; return out; }
