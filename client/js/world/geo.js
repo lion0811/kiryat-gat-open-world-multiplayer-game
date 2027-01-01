@@ -12,8 +12,12 @@ export { Grid };
 
 // claude.ai serves binary files to some visitors only, so that build ships them as base64 JSON (tools/build_artifact.py)
 export async function binary(url, cb) { if (!globalThis.claude?.use) return fetchBytes(url, cb || (() => { })); const t = new TextDecoder().decode(await fetchBytes(url + '.json', cb || (() => { }))), d = JSON.parse(t).d; if (Uint8Array.fromBase64) return Uint8Array.fromBase64(d); const b = atob(d), o = new Uint8Array(b.length); for (let i = 0; i < o.length; i++) o[i] = b.charCodeAt(i); return o; }
-async function fetchBytes(url, cb) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+/** Tries a download up to five times, with longer and longer pauses. */
+export async function retry(f, n = 5) { for (let i = 1; ; i++) try { return await f(i); } catch (e) { if (i >= n) throw e; console.warn('retry', i, String(e)); await new Promise(r => setTimeout(r, 400 * 2 ** i)); } }
+const fetchBytes = (url, cb) => retry(() => download(url, cb));
+async function download(url, cb) { const ab = new AbortController(); let t; const alive = () => { clearTimeout(t); t = setTimeout(() => ab.abort(new Error(url + ' stalled')), 25000); }; alive(); try { return await read(url, n => { alive(); cb(n); }, ab.signal); } finally { clearTimeout(t); } }
+async function read(url, cb, signal) {
+  const r = await fetch(url, { signal }); if (!r.ok) throw new Error(url + ' ' + r.status);
   if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); cb(b.length); return b; }
   const rd = r.body.getReader(), parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; cb(n); }

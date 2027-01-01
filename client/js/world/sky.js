@@ -33,7 +33,10 @@ export function updateSky(dt, cam, focus) {
   const r = sun.userData.r || 80, tx = r * 2 / (sun.shadow.mapSize.x || 2048); // snap to texels to stop shimmering
   const f = focus; const q = _q.setFromUnitVectors(_z, L), inv = _q2.copy(q).invert(); _v.copy(f).applyQuaternion(inv); _v.x = Math.round(_v.x / tx) * tx; _v.y = Math.round(_v.y / tx) * tx; _v.applyQuaternion(q); sun.target.position.copy(_v); sun.position.copy(_v).addScaledVector(L, 300); 
   U.night.value = env.night; U.sun.value.copy(D); U.wet.value = env.wet; U.time.value = now % 86400; carU.night.value = Math.max(env.night, env.rain * .5); setNightSigns(env.night); dome.position.copy(cam.position);
-  const key = Math.floor(hour * 6) + env.weather + (env.cloud * 6 | 0); if (key !== lastEnv) { lastEnv = key; const o = rt; rt = pm.fromScene(envScene, 0, 1, 200); scene.environment = rt.texture; o?.dispose(); } scene.environmentIntensity = lerp(1.3, .58, day);
+  if (!pm) pm = new THREE.PMREMGenerator(rend); const key = Math.floor(hour * 6) + env.weather + (env.cloud * 6 | 0); if (key !== lastEnv) { lastEnv = key; const o = rt; rt = pm.fromScene(envScene, 0, 1, 200); scene.environment = rt.texture; o?.dispose(); } scene.environmentIntensity = lerp(1.3, .58, day);
   rend.toneMappingExposure = lerp(2.35, .84, day) + env.cloud * .16 + env.goldK * .2 + env.rain * day * .14; const u = rainM.material.uniforms; rainM.visible = env.rain > .05 && !env.roof; u.t.value = now % 1000; u.c.value.copy(cam.position); u.a.value = env.rain * .32;
 }
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1), _v = new THREE.Vector3();
+
+/** After the graphics card came back: the sky light lived only in its memory. */
+export function healSky() { pm = null; rt = null; lastEnv = -1; }

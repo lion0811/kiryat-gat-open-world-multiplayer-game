@@ -11,4 +11,6 @@ const KEY = 'kgat-save-1'; export const store = { remote: null }; let tm = 0;
 function merge(d) { if (!d || typeof d !== 'object') return; for (const k in S) if (d[k] !== undefined && typeof d[k] === typeof S[k] || k === 'pos' || k === 'home') { if (S[k] && typeof S[k] === 'object' && !Array.isArray(S[k])) Object.assign(S[k], d[k]); else if (d[k] !== undefined) S[k] = d[k]; } }
 export function load() { try { merge(JSON.parse(localStorage.getItem(KEY))); } catch { } S.set.lang ||= /^he|^iw/.test(navigator.language || '') ? 'he' : 'en'; S.name ||= ''; }
 export function adopt(d) { if (d && (d.xp || 0) > S.xp) { merge(d); emit('loaded'); } }
-export function save(now) { clearTimeout(tm); tm = setTimeout(() => { const j = JSON.stringify(S); try { localStorage.setItem(KEY, j); } catch { } store.remote?.(JSON.parse(j)); }, now ? 0 : 1500); }
+const write = () => { const j = JSON.stringify(S); try { localStorage.setItem(KEY, j); } catch { } store.remote?.(JSON.parse(j)); };
+/** now: at once, because a page that is closing runs no more timers. */
+export function save(now) { clearTimeout(tm); if (now) write(); else tm = setTimeout(write, 1500); }
