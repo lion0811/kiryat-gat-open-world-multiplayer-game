@@ -10,6 +10,7 @@ Friends on the same network open `http://<your-ip>:8080`. For the internet, host
 
 ## Layout
 - `client/js/world/` map data, ground, buildings, props, sky and weather; `venues.js` is the engine for places you can enter (floors, stairs, lifts, shops) and `places.js` builds them: Lev HaIr mall, BIG Carmei Gat with its car park, Reisdor, the old BIG, Beit Gavriel, I-Solomon, petrol stations, the Sportek, padel courts and playgrounds; `roads.js` adds humps, traffic signs and give-way marks, `fill.js` the fields and plots; `landmarks.js` holds civic buildings modelled after photos
+- Image: `ik.js` (feet on kerbs and slopes, hands on handlebars and long guns), `post.js` (planar reflection on wet ground and polished floors, sun shafts, street lamp light in the haze, motion blur of the camera and of each vehicle, ACES colour grade), `fx.js` (particle simulation with a swirling wind), `world/kit.js` (roughness and metalness per part, sunlight through cloth), `world/fill.js` (GPU instancing, only for the empty fields around the city).
 - `client/js/` cars, vehicle (physics), traffic, peds, people, player, ragdoll (falling bodies), pose and combat (blows, weapons), law (five stars, lines of sight), missions, content (all story text), net, remote, ui, map, audio
 - `server/server.js` static host, rooms, sync, saves, scores
 - `tools/` map compiler (`build_world.py`, then `build_campus.py` and `build_parks.py`: Overture Maps -> `client/data`), `fill.py` (fields and city plots), `parking.py` (fewer parked cars, none in a lane), `anims.mjs` (motion clips from the Rocketbox FBX files), texture and character conversion, `tools/dev` browser tests
@@ -19,10 +20,10 @@ Positions are client-authoritative: fine among friends, not cheat-proof.
 The city is shared: each player simulates the traffic, police, pedestrians and left-behind cars near them, and `client/js/share.js` shows those to everyone else, so friends see and can hit or take the same cars.
 
 ## Tests
-`npm test` runs the two-player test. Run any other with `node tools/dev/play.mjs $PWD/tools/dev/test-<name>.mjs` (needs Playwright with Chromium): shared-city, coop-chase, events, reverse, fx (image effects), city (schools, shops, memory), venues (walking through the malls, lifts, stairs, underground parking), crowd, rigs (suspension, crashes, puddles, traffic paths, slow motion), jobs, missions, races, police, combat (blows, weapons, stars), roundabouts, roads (humps, signs), chapter1 to chapter5 (the long story), save, chat, voice, input-ui, room (the claude.ai build).
+`npm test` runs the two-player test. Run any other with `node tools/dev/play.mjs $PWD/tools/dev/test-<name>.mjs` (needs Playwright with Chromium): shared-city, coop-chase, events, reverse, fx (image effects), graphics (inverse kinematics, motion blur boxes, lamp haze, fields), city (schools, shops, memory), venues (walking through the malls, lifts, stairs, underground parking), crowd, rigs (suspension, crashes, puddles, traffic paths, slow motion), jobs, missions, races, police, combat (blows, weapons, stars), roundabouts, roads (humps, signs), chapter1 to chapter5 (the long story), save, chat, voice, input-ui, room (the claude.ai build).
 
 ## Data accuracy
-Speed humps and the position of most traffic signs follow the road rules, not a survey. Which crop grows in a field is guessed from the colour of a satellite picture, and the gardens, fenced plots and recycling corners on free city ground are invented.
+Speed humps and the position of most traffic signs follow the road rules, not a survey. Which crop grows in a field is guessed from the colour of a satellite picture, and the gardens, fenced plots and recycling corners on free city ground are invented. School entrances follow two building types seen in openly licensed photos from the 1960s and 70s plus an invented modern one; which school got which is a guess by age. Shop signs carry the real names, but their artwork, pictograms and second lines are made up, and the chains' colours come from memory; none of it was traced from Street View.
 
 The weapon shop and every gang are made up; there is no such shop in the city.
 
